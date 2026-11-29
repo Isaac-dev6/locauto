@@ -32,3 +32,12 @@ export function paintFor(color: string | null | undefined): string {
   for (const [pattern, hex] of PAINTS) if (pattern.test(text)) return hex;
   return NEUTRAL_PAINT;
 }
+
+/** Éclaircit (f > 0) ou assombrit (f < 0) une teinte « #rrggbb », pour le modelé du dessin. */
+export function shadePaint(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `#${[n >> 16, (n >> 8) & 255, n & 255]
+    .map((v) => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+}

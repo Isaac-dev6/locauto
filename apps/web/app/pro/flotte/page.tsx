@@ -5,7 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Plate } from "@/components/fleet/plate";
 import { StatusPill } from "@/components/fleet/status-pill";
-import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
+import {
+  VehicleSilhouette,
+  VehicleStage,
+  VehicleThumb,
+} from "@/components/fleet/vehicle-silhouette";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -284,7 +288,7 @@ function VehicleCard({
       href={`/pro/flotte/${v.id}`}
       className="group block overflow-hidden rounded-lg border border-line/70 bg-surface shadow-card transition-shadow hover:shadow-pop"
     >
-      <div className="relative flex h-32 items-end justify-center bg-surface-muted px-6 pt-8 pb-1">
+      <VehicleStage className="m-2 mb-0 flex h-36 items-end justify-center rounded-[12px] px-6 pt-9 pb-1">
         <span className="absolute top-3 left-3">
           {retired ? (
             <span className="inline-flex h-6 items-center rounded-full bg-surface px-2.5 text-xs font-medium text-ink-muted">
@@ -299,7 +303,7 @@ function VehicleCard({
           color={v.color}
           className="w-[78%] transition-transform duration-300 group-hover:-translate-y-0.5"
         />
-      </div>
+      </VehicleStage>
       <div className="px-4 pt-3.5 pb-4">
         <div className="flex items-center justify-between gap-3">
           <span className="truncate font-semibold text-ink">
@@ -380,11 +384,7 @@ function FleetTable({ vehicles }: { vehicles: Vehicle[] }) {
               </td>
               <td className="px-5 py-3 text-ink">
                 <span className="flex items-center gap-3">
-                  <VehicleSilhouette
-                    category={v.category}
-                    color={v.color}
-                    className="w-16 shrink-0"
-                  />
+                  <VehicleThumb category={v.category} color={v.color} className="w-20 shrink-0" />
                   <span>
                     {v.make} {v.model}
                     {v.year && <span className="ml-1.5 text-ink-subtle">{v.year}</span>}
@@ -410,7 +410,7 @@ function FleetTable({ vehicles }: { vehicles: Vehicle[] }) {
               href={`/pro/flotte/${v.id}`}
               className="flex items-center gap-3 px-4 py-3.5 active:bg-surface-muted"
             >
-              <VehicleSilhouette category={v.category} color={v.color} className="w-16 shrink-0" />
+              <VehicleThumb category={v.category} color={v.color} className="w-20 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium text-ink">

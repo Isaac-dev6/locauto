@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
+import { VehicleThumb } from "@/components/fleet/vehicle-silhouette";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
@@ -267,10 +267,10 @@ function VehicleRow({
         role="rowheader"
         className="sticky left-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-surface px-3 py-2"
       >
-        <VehicleSilhouette
+        <VehicleThumb
           category={vehicle.category}
           color={vehicle.color}
-          className="hidden w-14 shrink-0 sm:block"
+          className="hidden w-[4.5rem] shrink-0 sm:block"
         />
         <span className="flex min-w-0 flex-col">
           <Link

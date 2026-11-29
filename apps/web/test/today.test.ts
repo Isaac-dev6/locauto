@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, Planning } from "../lib/bookings";
-import { movementsOfDay, todayTasks } from "../lib/today";
+import { dayTimeline, movementsOfDay, todayTasks } from "../lib/today";
 
 const booking = (over: Partial<Booking>): Booking => ({
   id: "b1",
@@ -136,5 +136,50 @@ describe("todayTasks", () => {
       ["Livraison chez le client", "Renault Clio · 3 rue Oberkampf, Paris"],
       ["1 véhicule à préparer pour demain", "Voir les départs dans le planning"],
     ]);
+  });
+});
+
+describe("dayTimeline", () => {
+  const mv = (id: string, at: string) => ({
+    kind: "departure" as const,
+    at,
+    booking: booking({ id, startsAt: at }),
+  });
+
+  it("répartit les étiquettes proches sur plusieurs lignes, dans le fuseau de l'agence", () => {
+    // 8 h 30, 9 h 15, 11 h, 14 h 30 à Paris (UTC+1 en décembre).
+    const t = dayTimeline(
+      [
+        mv("a", "2026-12-02T07:30:00Z"),
+        mv("b", "2026-12-02T08:15:00Z"),
+        mv("c", "2026-12-02T10:00:00Z"),
+        mv("d", "2026-12-02T13:30:00Z"),
+      ],
+      "Europe/Paris",
+    );
+    expect(t.items.map((i) => [i.hour, i.lane])).toEqual([
+      [8.5, 0],
+      [9.25, 1],
+      [11, 2],
+      [14.5, 0],
+    ]);
+    expect([t.start, t.end]).toEqual([7, 21]);
+  });
+
+  it("une étiquette de fin de journée, tournée vers la gauche, ne recouvre pas la précédente", () => {
+    // 14 h 30 puis 18 h à Paris : la seconde s'étend vers 14 h 30, donc autre ligne.
+    const t = dayTimeline(
+      [mv("a", "2026-12-02T13:30:00Z"), mv("b", "2026-12-02T17:00:00Z")],
+      "Europe/Paris",
+    );
+    expect(t.items.map((i) => [i.lane, i.alignEnd])).toEqual([
+      [0, false],
+      [1, true],
+    ]);
+  });
+
+  it("élargit la plage pour un retour tardif", () => {
+    const t = dayTimeline([mv("a", "2026-12-02T21:40:00Z")], "Europe/Paris");
+    expect([t.start, t.end]).toEqual([7, 23]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEUTRAL_PAINT, paintFor } from "../lib/vehicle-paint";
+import { NEUTRAL_PAINT, paintFor, shadePaint } from "../lib/vehicle-paint";
 
 describe("paintFor", () => {
   it("reconnaît les couleurs saisies librement, sans tenir compte de la casse", () => {
@@ -17,5 +17,13 @@ describe("paintFor", () => {
     expect(paintFor(null)).toBe(NEUTRAL_PAINT);
     expect(paintFor("")).toBe(NEUTRAL_PAINT);
     expect(paintFor("Arc-en-ciel")).toBe(NEUTRAL_PAINT);
+  });
+});
+
+describe("shadePaint", () => {
+  it("éclaircit vers le blanc et assombrit vers le noir", () => {
+    expect(shadePaint("#808080", 0.5)).toBe("#c0c0c0");
+    expect(shadePaint("#808080", -0.5)).toBe("#404040");
+    expect(shadePaint("#7c1d35", 0)).toBe("#7c1d35");
   });
 });

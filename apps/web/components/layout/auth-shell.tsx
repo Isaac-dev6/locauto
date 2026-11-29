@@ -19,13 +19,15 @@ export function AuthShell({
 }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <main className="flex flex-col px-6 py-8 sm:px-10">
+      <main className="flex flex-col bg-surface px-6 py-8 sm:px-10">
         <Link href="/" className="w-fit rounded-sm" aria-label="Locauto, accueil">
           <Logo />
         </Link>
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-[400px]">
-            <h1 className="text-2xl font-bold tracking-[-0.03em] text-ink">{title}</h1>
+            <h1 className="font-display text-[2rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
+              {title}
+            </h1>
             {description && <p className="mt-2 text-base text-ink-muted">{description}</p>}
             <div className="mt-8">{children}</div>
             {footer && <div className="mt-8 text-sm text-ink-muted">{footer}</div>}
@@ -33,7 +35,7 @@ export function AuthShell({
         </div>
         <p className="text-xs text-ink-subtle">© {new Date().getFullYear()} Locauto</p>
       </main>
-      <aside className="relative hidden overflow-hidden bg-panel lg:block" aria-hidden="true">
+      <aside className="relative hidden overflow-hidden bg-deep lg:block" aria-hidden="true">
         <BrandPanel />
       </aside>
     </div>
@@ -42,13 +44,14 @@ export function AuthShell({
 
 function BrandPanel() {
   return (
-    <div className="flex h-full flex-col justify-between p-12 text-on-panel">
-      <Logo />
+    <div className="flex h-full flex-col justify-between p-12 text-on-deep">
+      <Logo onDeep />
       <div className="max-w-md">
-        <p className="text-3xl font-bold leading-tight tracking-[-0.035em] text-balance">
-          Votre flotte, vos réservations et vos contrats, au même endroit.
+        <p className="font-display text-[2.75rem] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance">
+          Votre flotte, vos réservations et vos contrats,{" "}
+          <span className="text-deep-accent">au même endroit.</span>
         </p>
-        <p className="mt-4 text-base text-ink-muted">
+        <p className="mt-4 text-base text-deep-muted">
           Le logiciel des loueurs de voitures, conçu pour le comptoir comme pour le bureau.
         </p>
       </div>
@@ -80,15 +83,15 @@ function PlanningMotif() {
               stroke="currentColor"
               strokeOpacity="0.12"
             />
-            <rect x={a * 3} y={y} width={w1 * 3} height="18" rx="9" className="fill-brand" />
+            <rect x={a * 3} y={y} width={w1 * 3} height="18" rx="9" className="fill-deep-accent" />
             <rect
               x={(a + w1 + b / 4) * 3}
               y={y}
               width={w2 * 3}
               height="18"
               rx="9"
-              className="fill-brand"
-              fillOpacity="0.28"
+              className="fill-deep-accent"
+              fillOpacity="0.3"
             />
           </g>
         );

@@ -129,3 +129,55 @@ export function todayTasks({
 
   return tasks;
 }
+
+/** Heure décimale (8.5 = 8 h 30) d'un instant, dans le fuseau de l'agence. */
+export function localHour(iso: string, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return get("hour") + get("minute") / 60;
+}
+
+export interface TimelineItem {
+  movement: Movement;
+  hour: number;
+  /** Ligne de la frise (0, 1 ou 2) : deux étiquettes proches ne se chevauchent pas. */
+  lane: number;
+  /** En fin de journée, l'étiquette s'étend vers la gauche de son heure pour rester visible. */
+  alignEnd: boolean;
+}
+
+/**
+ * Frise de la journée : plage horaire affichée (7 h – 21 h, élargie si un mouvement en sort) et
+ * répartition des étiquettes sur trois lignes. `gap` est la durée, en heures, couverte par une étiquette.
+ */
+export function dayTimeline(
+  movements: Movement[],
+  timeZone: string,
+  gap = 3.5,
+): { start: number; end: number; items: TimelineItem[] } {
+  const hours = movements.map((m) => localHour(m.at, timeZone));
+  const start = Math.max(0, Math.min(7, ...hours.map(Math.floor)));
+  const end = Math.min(24, Math.max(21, ...hours.map((h) => Math.ceil(h + 0.01))));
+  const lanes: Array<Array<[number, number]>> = [[], [], []];
+  const items = movements.map((movement, i) => {
+    const hour = hours[i]!;
+    const alignEnd = (hour - start) / (end - start) > 0.78;
+    const span: [number, number] = alignEnd ? [hour - gap, hour] : [hour, hour + gap];
+    const free = (lane: Array<[number, number]>) =>
+      lane.every(([a, b]) => span[1] <= a || b <= span[0]);
+    let lane = lanes.findIndex(free);
+    // Journée très chargée : on reprend la ligne qui s'est libérée le plus tôt.
+    if (lane === -1) {
+      const ends = lanes.map((l) => Math.max(...l.map(([, b]) => b)));
+      lane = ends.indexOf(Math.min(...ends));
+    }
+    lanes[lane]!.push(span);
+    return { movement, hour, lane, alignEnd };
+  });
+  return { start, end, items };
+}
