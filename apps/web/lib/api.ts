@@ -107,6 +107,8 @@ export interface Organization {
   name: string;
   legalName: string | null;
   siret: string | null;
+  /** Fuseau horaire de l'agence (ex. Europe/Paris) : les heures de réservation s'y lisent. */
+  timezone: string;
 }
 
 export interface CurrentOrganization {

@@ -88,13 +88,13 @@ export class CustomersController {
   }
 
   @Delete(":id")
-  @HttpCode(204)
+  @HttpCode(200)
   @TenantRoute("customers.manage")
-  async remove(
+  remove(
     @CurrentTenant() tenant: TenantContext,
     @CurrentUser() user: AuthenticatedUser,
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
-    await this.customers.remove(tenant, user, id);
+    return this.customers.remove(tenant, user, id);
   }
 }

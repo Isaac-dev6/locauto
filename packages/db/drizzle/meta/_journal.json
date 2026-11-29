@@ -50,6 +50,20 @@
       "when": 1795968110797,
       "tag": "0006_customers_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795972687071,
+      "tag": "0007_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795972693986,
+      "tag": "0008_bookings_rls",
+      "breakpoints": true
     }
   ]
 }

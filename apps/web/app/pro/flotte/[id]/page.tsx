@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { AvailabilityCard } from "@/components/fleet/availability-card";
 import { Plate } from "@/components/fleet/plate";
 import { VehicleForm } from "@/components/fleet/vehicle-form";
 import { Alert } from "@/components/ui/alert";
@@ -28,7 +29,7 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", {
 
 export default function VehiclePage() {
   const { id } = useParams<{ id: string }>();
-  const { can } = usePro();
+  const { can, current } = usePro();
   const canManage = can("fleet.manage");
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +145,14 @@ export default function VehiclePage() {
               )}
             </CardBody>
           </Card>
+
+          {!retired && (
+            <AvailabilityCard
+              vehicleId={vehicle.id}
+              timeZone={current?.organization.timezone ?? "Europe/Paris"}
+              canManage={canManage}
+            />
+          )}
 
           {canManage && (
             <RetireCard

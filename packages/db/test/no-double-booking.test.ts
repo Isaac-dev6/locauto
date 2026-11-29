@@ -31,7 +31,7 @@ describe("anti double réservation (contrainte d'exclusion)", () => {
       tx.insert(availabilityBlocks).values({
         organizationId,
         vehicleId,
-        kind: "booking",
+        kind: "unavailable",
         period,
         active,
       }),

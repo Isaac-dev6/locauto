@@ -1,7 +1,8 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { asc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import {
   auditLogs,
+  bookings,
   isUniqueViolation,
   vehicles,
   withTenant,
@@ -113,6 +114,25 @@ export class FleetService {
     return withTenant(this.db, tenant.organizationId, async (tx) => {
       const before = await this.find(tx, id, true);
       if (Boolean(before.retiredAt) === retired) return before;
+      if (retired) {
+        const [upcoming] = await tx
+          .select({ reference: bookings.reference })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.vehicleId, id),
+              eq(bookings.status, "confirmed"),
+              gt(bookings.endsAt, sql`now()`),
+            ),
+          )
+          .limit(1);
+        if (upcoming) {
+          throw new ConflictException({
+            code: "VEHICLE_HAS_BOOKINGS",
+            message: `Ce véhicule a des réservations à venir (dont ${upcoming.reference}) : annulez-les ou changez de véhicule avant de le retirer.`,
+          });
+        }
+      }
       const [after] = await tx
         .update(vehicles)
         .set({ retiredAt: retired ? sql`now()` : null, updatedAt: sql`now()` })
