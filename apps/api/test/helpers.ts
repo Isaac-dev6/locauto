@@ -62,3 +62,28 @@ export function sessionCookie(setCookie: string[] | string | undefined): string 
   if (!cookie) throw new Error("cookie de session absent");
   return cookie.split(";")[0]!;
 }
+
+export const TEST_PASSWORD = "un-mot-de-passe-solide";
+
+/** Crée un compte confirmé, le connecte et renvoie le cookie de session. */
+export async function signupAndLogin(
+  t: TestContext,
+  email: string,
+  firstName = "Camille",
+): Promise<string> {
+  const server = t.app.getHttpServer();
+  const { default: request } = await import("supertest");
+  await request(server)
+    .post("/auth/signup")
+    .send({ email, password: TEST_PASSWORD, firstName, lastName: "Test" })
+    .expect(202);
+  await request(server)
+    .post("/auth/verify-email")
+    .send({ token: tokenFromLastEmail(t.mailer, email) })
+    .expect(204);
+  const res = await request(server)
+    .post("/auth/login")
+    .send({ email, password: TEST_PASSWORD })
+    .expect(204);
+  return sessionCookie(res.headers["set-cookie"]);
+}
