@@ -2,10 +2,9 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { BookingForm } from "@/components/bookings/booking-form";
+import { BookingWizard } from "@/components/bookings/booking-wizard";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
-import { Card, CardBody } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
 import { api, errorMessage } from "@/lib/api";
 import type { Booking, BookingSettings } from "@/lib/bookings";
@@ -37,7 +36,7 @@ function NewBooking() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <p className="mb-3 text-sm">
         <TextLink href="/pro/reservations">← Réservations</TextLink>
       </p>
@@ -47,23 +46,19 @@ function NewBooking() {
       />
       {error && <Alert tone="error">{error}</Alert>}
       {settings && current && (
-        <Card>
-          <CardBody className="sm:p-8">
-            <BookingForm
-              settings={settings}
-              timeZone={current.organization.timezone}
-              initialCustomerId={params.get("client") ?? undefined}
-              initialVehicleId={params.get("vehicule") ?? undefined}
-              initialDay={params.get("depart") ?? undefined}
-              submitLabel="Enregistrer la réservation"
-              onCancel={() => router.push("/pro/reservations")}
-              onSubmit={async (payload) => {
-                const created = await api<Booking>("/bookings", { method: "POST", body: payload });
-                router.push(`/pro/reservations/${created.id}?nouvelle=1`);
-              }}
-            />
-          </CardBody>
-        </Card>
+        <BookingWizard
+          settings={settings}
+          timeZone={current.organization.timezone}
+          canCreateCustomer={can("customers.manage")}
+          initialCustomerId={params.get("client") ?? undefined}
+          initialVehicleId={params.get("vehicule") ?? undefined}
+          initialDay={params.get("depart") ?? undefined}
+          onCancel={() => router.push("/pro/reservations")}
+          onSubmit={async (payload) => {
+            const created = await api<Booking>("/bookings", { method: "POST", body: payload });
+            router.push(`/pro/reservations/${created.id}?nouvelle=1`);
+          }}
+        />
       )}
     </div>
   );

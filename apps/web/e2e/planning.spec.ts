@@ -81,8 +81,10 @@ test("planning : occupations visibles, réservation depuis un jour libre", async
     .nth(5)
     .click();
   await expect(page.getByRole("heading", { name: "Nouvelle réservation" })).toBeVisible();
-  await expect(page.getByLabel("Véhicule libre sur la période")).toHaveValue(ids[1]!);
   await expect(page.getByLabel("Départ")).toHaveValue(/T09:00$/);
+  await expect(
+    page.getByRole("complementary", { name: "Récapitulatif" }).getByText("Renault Captur"),
+  ).toBeVisible();
 
   // La flotte affiche les échéances réelles de chaque véhicule.
   await page.goto("/pro/flotte");

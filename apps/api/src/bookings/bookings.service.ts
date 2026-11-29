@@ -6,7 +6,21 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gt, gte, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import {
   auditLogs,
   availabilityBlocks,
@@ -20,6 +34,7 @@ import {
   type DbHandle,
   type Transaction,
 } from "@locauto/db";
+import { likePattern } from "../common/like-pattern.js";
 import { DB } from "../database/database.module.js";
 import { coverPhotoId } from "../fleet/cover-photo.js";
 import type { AuthenticatedUser } from "../identity/identity.service.js";
@@ -185,6 +200,18 @@ export class BookingsService {
     }
     if (query.vehicleId) filters.push(eq(bookings.vehicleId, query.vehicleId));
     if (query.customerId) filters.push(eq(bookings.customerId, query.customerId));
+    if (query.q) {
+      const pattern = likePattern(query.q);
+      const plate = query.q.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const search = or(
+        ilike(bookings.reference, pattern),
+        ilike(sql`${customers.firstName} || ' ' || ${customers.lastName}`, pattern),
+        ilike(sql`${customers.lastName} || ' ' || ${customers.firstName}`, pattern),
+        ilike(customers.companyName, pattern),
+        ...(plate.length >= 2 ? [ilike(vehicles.registration, likePattern(plate))] : []),
+      );
+      if (search) filters.push(search);
+    }
     const order = query.scope === "upcoming" ? [asc(bookings.startsAt)] : [desc(bookings.startsAt)];
     return withTenant(this.db, tenant.organizationId, async (tx) => {
       const rows = await tx
@@ -216,6 +243,8 @@ export class BookingsService {
           category: vehicles.category,
           transmission: vehicles.transmission,
           seats: vehicles.seats,
+          color: vehicles.color,
+          fuel: vehicles.fuel,
           coverPhotoId: coverPhotoId(),
         })
         .from(vehicles)

@@ -8,6 +8,7 @@ import {
   type DbHandle,
   type Transaction,
 } from "@locauto/db";
+import { likePattern } from "../common/like-pattern.js";
 import { DB } from "../database/database.module.js";
 import type { AuthenticatedUser } from "../identity/identity.service.js";
 import type { TenantContext } from "../organizations/tenant.guard.js";
@@ -19,9 +20,6 @@ export type Customer = typeof customers.$inferSelect;
 export const CUSTOMER_LIST_LIMIT = 200;
 
 /** Échappe %, _ et \ pour une recherche « contient » sans joker involontaire. */
-function likePattern(q: string): string {
-  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}
 
 /**
  * Clients d'une agence. Données personnelles : le journal d'audit n'enregistre que les noms

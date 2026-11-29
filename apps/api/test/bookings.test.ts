@@ -441,6 +441,41 @@ describe("réservations et disponibilités", () => {
     });
   });
 
+  it("recherche rapide par référence, nom du client ou immatriculation", async () => {
+    const all = await http().get("/bookings?scope=all").set("Cookie", ownerA).expect(200);
+    const target = all.body[0];
+    const byRef = await http()
+      .get("/bookings")
+      .query({ scope: "all", q: target.reference.toLowerCase() })
+      .set("Cookie", ownerA)
+      .expect(200);
+    expect(byRef.body.map((b: { id: string }) => b.id)).toEqual([target.id]);
+    const byName = await http()
+      .get("/bookings")
+      .query({ scope: "all", q: "léa mar" })
+      .set("Cookie", ownerA)
+      .expect(200);
+    expect(byName.body.length).toBeGreaterThan(0);
+    expect(
+      byName.body.every((b: { customer: { firstName: string } }) => b.customer.firstName === "Léa"),
+    ).toBe(true);
+    const byPlate = await http()
+      .get("/bookings")
+      .query({ scope: "all", q: "aa-100" })
+      .set("Cookie", ownerA)
+      .expect(200);
+    expect(byPlate.body.every((b: { vehicle: { id: string } }) => b.vehicle.id === clio)).toBe(
+      true,
+    );
+    expect(byPlate.body.length).toBeGreaterThan(0);
+    const none = await http()
+      .get("/bookings")
+      .query({ scope: "all", q: target.reference })
+      .set("Cookie", ownerB)
+      .expect(200);
+    expect(none.body).toEqual([]);
+  });
+
   it("une autre agence ne voit ni ne touche les réservations de A", async () => {
     const list = await http().get("/bookings?scope=all").set("Cookie", ownerA).expect(200);
     const target = list.body[0];

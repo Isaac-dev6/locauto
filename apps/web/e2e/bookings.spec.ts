@@ -52,13 +52,32 @@ test("réservation : réglages, création avec livraison, conflit évité, annul
   await page.getByRole("link", { name: "Nouvelle réservation" }).click();
   await expect(page.getByRole("heading", { name: "Nouvelle réservation" })).toBeVisible();
 
+  // Étape 1 : dates. Le récapitulatif suit chaque choix.
+  const summary = page.getByRole("complementary", { name: "Récapitulatif" });
+  const next = () => page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel("Départ").fill(local(3, 9));
   await page.getByLabel("Retour").fill(local(6, 18));
-  const vehicle = page.getByLabel("Véhicule libre sur la période");
-  await expect(vehicle.locator("option")).toHaveCount(2);
-  await vehicle.selectOption({ label: "Renault Clio · AB-123-CD" });
+  await expect(page.getByText("2 véhicules libres sur ces dates.")).toBeVisible();
+  await expect(summary.getByText("3 jours et 9 h")).toBeVisible();
+  await next();
+
+  // Étape 2 : véhicule, en cartes. Impossible d'avancer sans en choisir un.
+  await expect(page.getByRole("heading", { name: "Quelle voiture ?" })).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await next();
+  await expect(page.getByText("Choisissez un véhicule libre sur cette période.")).toBeVisible();
+  await page.getByRole("radio", { name: "Renault Clio, AB-123-CD" }).check({ force: true });
+  await expect(summary.getByText("Renault Clio")).toBeVisible();
+  await next();
+
+  // Étape 3 : client, recherché par son nom.
+  await expect(page.getByRole("heading", { name: "Pour quel client ?" })).toBeVisible();
   await page.getByLabel("Rechercher un client").fill("durand");
-  await expect(page.getByLabel("Client", { exact: true })).toHaveValue(/.+/);
+  await page.getByRole("radio", { name: /Léa Durand/ }).check();
+  await expect(summary.getByText("Léa Durand")).toBeVisible();
+  await next();
+
+  // Étape 4 : remise et prix.
   await page.getByLabel(/Livraison à domicile/).check();
   await expect(page.getByLabel("Frais de livraison (€)")).toHaveValue("25,00");
   await page.getByRole("button", { name: "Enregistrer la réservation" }).click();
@@ -67,7 +86,7 @@ test("réservation : réglages, création avec livraison, conflit évité, annul
 
   await page.getByLabel("Adresse de livraison").fill("12 rue des Lilas, 69003 Lyon");
   await page.getByLabel("Prix de la location (€ TTC)").fill("180");
-  await expect(page.getByText("205,00 €")).toBeVisible();
+  await expect(summary.getByTestId("total")).toHaveText("205,00 €");
   await page.getByLabel("Notes internes (facultatif)").fill("Siège bébé");
   await snap(page, "40-nouvelle-reservation");
   await page.getByRole("button", { name: "Enregistrer la réservation" }).click();
@@ -84,8 +103,10 @@ test("réservation : réglages, création avec livraison, conflit évité, annul
   await page.goto("/pro/reservations/nouvelle");
   await page.getByLabel("Départ").fill(local(5, 9));
   await page.getByLabel("Retour").fill(local(7, 9));
-  await expect(vehicle.locator("option")).toHaveCount(1);
-  await expect(vehicle.locator("option")).toHaveText("Renault Captur · EF-456-GH");
+  await expect(page.getByText("1 véhicule libre sur ces dates.")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByRole("radio")).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "Renault Captur, EF-456-GH" })).toBeAttached();
 
   // La fiche véhicule montre l'occupation, et un entretien se bloque en deux clics.
   await page.goto("/pro/flotte");

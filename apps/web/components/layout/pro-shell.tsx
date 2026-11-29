@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
+import { CommandPalette, openSearch } from "@/components/layout/command-palette";
 import { ApiError, api, errorMessage, type CurrentOrganization, type Profile } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { ProContext, usePro, type ProContextValue } from "@/lib/pro-context";
@@ -111,6 +112,7 @@ export function ProShell({ children }: { children: ReactNode }) {
     <ProContext.Provider value={value}>
       <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
         <ProNavigation />
+        {value.current && <CommandPalette />}
         <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:py-10">
           {children}
         </main>
@@ -209,6 +211,20 @@ function ProNavigation() {
         <Logo onDeep />
       </Link>
       {current && <OrganizationSwitcher />}
+      {current && (
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            openSearch();
+          }}
+          className="flex items-center gap-3 rounded-[10px] border border-deep-line px-3 py-2 text-sm text-deep-muted transition-colors hover:bg-white/5 hover:text-on-deep"
+        >
+          <Icon name="search" />
+          <span className="flex-1 text-left">Rechercher</span>
+          <kbd className="rounded border border-deep-line px-1.5 text-[11px]">⌘K</kbd>
+        </button>
+      )}
       <nav className="flex flex-col gap-4" aria-label="Navigation principale">
         {groups.map((group, index) => (
           <div key={group.label ?? index} className="flex flex-col gap-0.5">
@@ -275,9 +291,22 @@ function ProNavigation() {
             {current.organization.name}
           </span>
         )}
+        {current && (
+          <button
+            type="button"
+            className="ml-auto inline-flex size-10 items-center justify-center rounded-full text-on-deep hover:bg-white/10"
+            aria-label="Rechercher"
+            onClick={openSearch}
+          >
+            <Icon name="search" />
+          </button>
+        )}
         <button
           type="button"
-          className="ml-auto inline-flex size-10 items-center justify-center rounded-full text-on-deep hover:bg-white/10"
+          className={cn(
+            "inline-flex size-10 items-center justify-center rounded-full text-on-deep hover:bg-white/10",
+            !current && "ml-auto",
+          )}
           aria-expanded={menuOpen}
           aria-controls="menu-pro"
           aria-label="Ouvrir le menu"
@@ -357,7 +386,16 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 type IconName =
-  "home" | "list" | "calendar" | "car" | "users" | "team" | "settings" | "shield" | "menu";
+  | "home"
+  | "list"
+  | "calendar"
+  | "car"
+  | "users"
+  | "team"
+  | "settings"
+  | "shield"
+  | "menu"
+  | "search";
 
 const ICON_PATHS: Record<IconName, string> = {
   home: "M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z",
@@ -372,6 +410,7 @@ const ICON_PATHS: Record<IconName, string> = {
     "M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 2.5v2M10 15.5v2M17.5 10h-2M4.5 10h-2M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4M15.3 15.3l-1.4-1.4M6.1 6.1 4.7 4.7",
   shield: "M10 3 4 5.5v4.2c0 3.4 2.5 6 6 7.3 3.5-1.3 6-3.9 6-7.3V5.5zM7.5 10l1.8 1.8L12.8 8",
   menu: "M3.5 6h13M3.5 10h13M3.5 14h13",
+  search: "M9 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 13l4 4",
 };
 
 function Icon({ name }: { name: IconName }) {

@@ -1,4 +1,4 @@
-import type { VehicleCategory } from "@/lib/vehicles";
+import type { VehicleCategory, VehicleFuel, VehicleTransmission } from "@/lib/vehicles";
 export type HandoverMode = "agency" | "delivery" | "self_service";
 export type BookingStatus = "confirmed" | "cancelled";
 
@@ -50,9 +50,12 @@ export interface AvailableVehicle {
   registration: string;
   make: string;
   model: string;
-  category: string;
-  transmission: string;
+  category: VehicleCategory;
+  transmission: VehicleTransmission;
+  fuel: VehicleFuel;
   seats: number;
+  color: string | null;
+  coverPhotoId: string | null;
 }
 
 export interface AvailabilityBlock {

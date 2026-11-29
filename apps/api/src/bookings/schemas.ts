@@ -73,6 +73,8 @@ export const listBookingsQuerySchema = z.object({
   scope: z.enum(BOOKING_SCOPES).default("upcoming"),
   vehicleId: z.uuid().optional(),
   customerId: z.uuid().optional(),
+  /** Référence, nom du client ou immatriculation (recherche rapide). */
+  q: z.string().trim().max(100).optional(),
 });
 export type ListBookingsQuery = z.infer<typeof listBookingsQuerySchema>;
 
