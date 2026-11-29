@@ -14,9 +14,15 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, errorMessage } from "@/lib/api";
-import type { Planning } from "@/lib/bookings";
+import type { Planning, PlanningBlock } from "@/lib/bookings";
 import { cn } from "@/lib/cn";
-import { vehicleState, type VehicleState, type VehicleStatus } from "@/lib/fleet-status";
+import {
+  dailyOccupancy,
+  vehicleState,
+  type VehicleState,
+  type VehicleStatus,
+} from "@/lib/fleet-status";
+import { todayIn, zonedToIso } from "@/lib/dates";
 import { usePro } from "@/lib/pro-context";
 import {
   CATEGORY_LABELS,
@@ -51,6 +57,7 @@ export default function FleetPage() {
   const [query, setQuery] = useState("");
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [states, setStates] = useState<Map<string, VehicleState> | null>(null);
+  const [blocks, setBlocks] = useState<Map<string, PlanningBlock[]> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canSeeBookings = can("bookings.read");
 
@@ -70,30 +77,29 @@ export default function FleetPage() {
     if (status !== "active" || !canSeeBookings) return;
     let cancelled = false;
     const now = new Date();
+    // Depuis minuit (heure de l'agence) : la bande des 14 jours montre aussi le début de journée.
     const params = new URLSearchParams({
-      from: now.toISOString(),
+      from: zonedToIso(`${todayIn(timeZone)}T00:00`, timeZone)!,
       to: new Date(now.getTime() + HORIZON_DAYS * 86_400_000).toISOString(),
     });
     api<Planning>(`/bookings/planning?${params.toString()}`)
       .then((planning) => {
         if (cancelled) return;
         const map = new Map<string, VehicleState>();
+        const byVehicle = new Map<string, PlanningBlock[]>();
         for (const v of planning.vehicles) {
-          map.set(
-            v.id,
-            vehicleState(
-              planning.blocks.filter((b) => b.vehicleId === v.id),
-              now,
-            ),
-          );
+          const own = planning.blocks.filter((b) => b.vehicleId === v.id);
+          byVehicle.set(v.id, own);
+          map.set(v.id, vehicleState(own, now));
         }
         setStates(map);
+        setBlocks(byVehicle);
       })
       .catch((e) => !cancelled && setError(errorMessage(e)));
     return () => {
       cancelled = true;
     };
-  }, [status, canSeeBookings]);
+  }, [status, canSeeBookings, timeZone]);
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = {
@@ -174,7 +180,7 @@ export default function FleetPage() {
               className={cn(
                 "h-8 rounded-full px-3.5 text-sm transition-colors",
                 status === value
-                  ? "bg-surface-muted font-medium text-ink"
+                  ? "bg-brand font-semibold text-on-brand"
                   : "text-ink-muted hover:text-ink",
               )}
             >
@@ -209,7 +215,7 @@ export default function FleetPage() {
               className={cn(
                 "h-8 rounded-full px-3.5 text-sm transition-colors",
                 view === value
-                  ? "bg-surface-muted font-medium text-ink"
+                  ? "bg-brand font-semibold text-on-brand"
                   : "text-ink-muted hover:text-ink",
               )}
             >
@@ -259,6 +265,7 @@ export default function FleetPage() {
               <VehicleCard
                 vehicle={v}
                 state={status === "active" ? (states?.get(v.id) ?? null) : null}
+                blocks={status === "active" ? (blocks?.get(v.id) ?? null) : null}
                 retired={status === "retired"}
                 timeZone={timeZone}
               />
@@ -272,23 +279,30 @@ export default function FleetPage() {
   );
 }
 
+/** Nombre de jours de la bande d'occupation des cartes. */
+const STRIP_DAYS = 14;
+
 function VehicleCard({
   vehicle: v,
   state,
+  blocks,
   retired,
   timeZone,
 }: {
   vehicle: Vehicle;
   state: VehicleState | null;
+  blocks: PlanningBlock[] | null;
   retired: boolean;
   timeZone: string;
 }) {
+  const days = blocks ? dailyOccupancy(blocks, todayIn(timeZone), STRIP_DAYS, timeZone) : null;
+  const busy = days?.filter((d) => d.kind !== null).length ?? 0;
   return (
     <Link
       href={`/pro/flotte/${v.id}`}
       className="group block overflow-hidden rounded-lg border border-line/70 bg-surface shadow-card transition-shadow hover:shadow-pop"
     >
-      <VehicleStage className="m-2 mb-0 flex h-36 items-end justify-center rounded-[12px] px-6 pt-9 pb-1">
+      <VehicleStage className="m-2.5 mb-0 flex h-44 items-end justify-center px-7 pt-12 pb-1.5">
         <span className="absolute top-3 left-3">
           {retired ? (
             <span className="inline-flex h-6 items-center rounded-full bg-surface px-2.5 text-xs font-medium text-ink-muted">
@@ -298,25 +312,60 @@ function VehicleCard({
             <StatusPill status={state.status} />
           ) : null}
         </span>
+        <span className="absolute top-3 right-3">
+          <Plate value={v.registration} />
+        </span>
         <VehicleSilhouette
           category={v.category}
           color={v.color}
-          className="w-[78%] transition-transform duration-300 group-hover:-translate-y-0.5"
+          className="w-[86%] transition-transform duration-300 group-hover:-translate-y-1"
         />
       </VehicleStage>
       <div className="px-4 pt-3.5 pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="truncate font-semibold text-ink">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="truncate font-display text-lg font-bold tracking-[-0.02em] text-ink">
             {v.make} {v.model}
           </span>
-          <Plate value={v.registration} />
+          {v.color && <span className="shrink-0 text-[13px] text-ink-muted">{v.color}</span>}
         </div>
-        <p className="mt-1 flex flex-wrap gap-x-3 text-[13px] text-ink-muted">
-          <span>{FUEL_LABELS[v.fuel]}</span>
-          <span>{TRANSMISSION_LABELS[v.transmission]}</span>
-          <span>{v.seats} places</span>
-          {v.color && <span>{v.color}</span>}
+        <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-ink-muted">
+          {[
+            CATEGORY_LABELS[v.category],
+            FUEL_LABELS[v.fuel],
+            TRANSMISSION_LABELS[v.transmission],
+            `${v.seats} places`,
+          ].map((spec) => (
+            <span key={spec} className="rounded-md bg-surface-muted px-2 py-0.5">
+              {spec}
+            </span>
+          ))}
         </p>
+        {days && (
+          <div className="mt-3.5">
+            <div
+              className="grid gap-[3px]"
+              style={{ gridTemplateColumns: `repeat(${STRIP_DAYS}, minmax(0, 1fr))` }}
+              aria-hidden
+            >
+              {days.map((d, i) => (
+                <span
+                  key={d.day}
+                  className={cn(
+                    "h-2 rounded-[3px]",
+                    d.kind === "booking" ? "bg-brand" : d.kind ? "bg-warning" : "bg-line-strong/70",
+                    i === 0 && "outline-2 outline-offset-1 outline-ink",
+                  )}
+                />
+              ))}
+            </div>
+            <p className="mt-1.5 flex justify-between text-xs text-ink-muted">
+              <span>14 prochains jours</span>
+              <span className="tabular-nums">
+                {busy === 0 ? "libre" : `${busy} j occupé${busy > 1 ? "s" : ""} sur ${STRIP_DAYS}`}
+              </span>
+            </p>
+          </div>
+        )}
         {state && <NextLine state={state} timeZone={timeZone} />}
       </div>
     </Link>
