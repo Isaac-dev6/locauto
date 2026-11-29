@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Plate } from "@/components/fleet/plate";
 import { StatusPill } from "@/components/fleet/status-pill";
 import {
+  VehiclePicture,
   VehicleSilhouette,
   VehicleStage,
   VehicleThumb,
@@ -302,8 +303,18 @@ function VehicleCard({
       href={`/pro/flotte/${v.id}`}
       className="group block overflow-hidden rounded-lg border border-line/70 bg-surface shadow-card transition-shadow hover:shadow-pop"
     >
-      <VehicleStage className="m-2.5 mb-0 flex h-44 items-end justify-center px-7 pt-12 pb-1.5">
-        <span className="absolute top-3 left-3">
+      <VehicleStage className="m-2.5 mb-0 flex h-44 items-end justify-center overflow-hidden px-7 pt-12 pb-1.5">
+        {v.coverPhotoId ? (
+          <VehiclePicture
+            vehicleId={v.id}
+            photoId={v.coverPhotoId}
+            className="absolute inset-0 h-full w-full rounded-[12px] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            fallback={<CardDrawing v={v} />}
+          />
+        ) : (
+          <CardDrawing v={v} />
+        )}
+        <span className="absolute top-3 left-3 z-10">
           {retired ? (
             <span className="inline-flex h-6 items-center rounded-full bg-surface px-2.5 text-xs font-medium text-ink-muted">
               Retiré
@@ -312,14 +323,9 @@ function VehicleCard({
             <StatusPill status={state.status} />
           ) : null}
         </span>
-        <span className="absolute top-3 right-3">
+        <span className="absolute top-3 right-3 z-10">
           <Plate value={v.registration} />
         </span>
-        <VehicleSilhouette
-          category={v.category}
-          color={v.color}
-          className="w-[86%] transition-transform duration-300 group-hover:-translate-y-1"
-        />
       </VehicleStage>
       <div className="px-4 pt-3.5 pb-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -433,7 +439,13 @@ function FleetTable({ vehicles }: { vehicles: Vehicle[] }) {
               </td>
               <td className="px-5 py-3 text-ink">
                 <span className="flex items-center gap-3">
-                  <VehicleThumb category={v.category} color={v.color} className="w-20 shrink-0" />
+                  <VehicleThumb
+                    category={v.category}
+                    color={v.color}
+                    vehicleId={v.id}
+                    photoId={v.coverPhotoId}
+                    className="w-20 shrink-0"
+                  />
                   <span>
                     {v.make} {v.model}
                     {v.year && <span className="ml-1.5 text-ink-subtle">{v.year}</span>}
@@ -459,7 +471,13 @@ function FleetTable({ vehicles }: { vehicles: Vehicle[] }) {
               href={`/pro/flotte/${v.id}`}
               className="flex items-center gap-3 px-4 py-3.5 active:bg-surface-muted"
             >
-              <VehicleThumb category={v.category} color={v.color} className="w-20 shrink-0" />
+              <VehicleThumb
+                category={v.category}
+                color={v.color}
+                vehicleId={v.id}
+                photoId={v.coverPhotoId}
+                className="w-20 shrink-0"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium text-ink">
@@ -506,5 +524,16 @@ function EmptyState({ status, canManage }: { status: Status; canManage: boolean 
         </>
       )}
     </div>
+  );
+}
+
+/** Silhouette de la carte, quand le véhicule n'a pas (encore) de photo. */
+function CardDrawing({ v }: { v: Vehicle }) {
+  return (
+    <VehicleSilhouette
+      category={v.category}
+      color={v.color}
+      className="w-[86%] transition-transform duration-300 group-hover:-translate-y-1"
+    />
   );
 }

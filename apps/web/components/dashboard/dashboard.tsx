@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { Plate } from "@/components/fleet/plate";
-import { VehicleSilhouette, VehicleThumb } from "@/components/fleet/vehicle-silhouette";
+import {
+  VehiclePicture,
+  VehicleSilhouette,
+  VehicleThumb,
+} from "@/components/fleet/vehicle-silhouette";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { api, errorMessage } from "@/lib/api";
@@ -294,11 +298,7 @@ function DayBand({
                     : { left: `calc(${at(hour)} - 12px)` }),
                 }}
               >
-                <VehicleSilhouette
-                  category={m.booking.vehicle.category}
-                  color={m.booking.vehicle.color}
-                  className="w-11"
-                />
+                <ChipVehicle vehicle={m.booking.vehicle} />
                 <span
                   className={cn(
                     "font-semibold tabular-nums",
@@ -412,6 +412,8 @@ function Movements({ movements, timeZone }: { movements: Movement[] | null; time
                     <VehicleThumb
                       category={b.vehicle.category}
                       color={b.vehicle.color}
+                      vehicleId={b.vehicle.id}
+                      photoId={b.vehicle.coverPhotoId}
                       className="hidden w-24 shrink-0 sm:block"
                     />
                     <span className="min-w-0 flex-1">
@@ -476,5 +478,21 @@ function Tasks({ tasks, timeZone }: { tasks: Task[] | null; timeZone: string }) 
         )}
       </CardBody>
     </Card>
+  );
+}
+
+/** Voiture d'une étiquette de la frise : sa photo en petit, ou sa silhouette. */
+function ChipVehicle({ vehicle }: { vehicle: Booking["vehicle"] }) {
+  const drawing = (
+    <VehicleSilhouette category={vehicle.category} color={vehicle.color} className="w-11" />
+  );
+  if (!vehicle.coverPhotoId) return drawing;
+  return (
+    <VehiclePicture
+      vehicleId={vehicle.id}
+      photoId={vehicle.coverPhotoId}
+      className="h-6 w-11 rounded-[8px] object-cover"
+      fallback={drawing}
+    />
   );
 }

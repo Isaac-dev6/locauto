@@ -37,15 +37,21 @@ const NETWORK_MESSAGE =
 
 export async function api<T = void>(
   path: string,
-  options: { method?: string; body?: unknown } = {},
+  options: { method?: string; body?: unknown; file?: Blob } = {},
 ): Promise<T> {
+  // `file` : contenu brut (photo), envoyé avec son propre type ; `body` : objet envoyé en JSON.
+  const hasBody = options.body !== undefined || options.file !== undefined;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
-      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
+      method: options.method ?? (hasBody ? "POST" : "GET"),
       credentials: "include",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: options.file
+        ? { "Content-Type": options.file.type }
+        : options.body === undefined
+          ? undefined
+          : { "Content-Type": "application/json" },
+      body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       cache: "no-store",
     });
   } catch {

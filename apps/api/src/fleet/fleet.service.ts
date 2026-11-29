@@ -12,9 +12,10 @@ import {
 import { DB } from "../database/database.module.js";
 import type { AuthenticatedUser } from "../identity/identity.service.js";
 import type { TenantContext } from "../organizations/tenant.guard.js";
+import { vehicleWithCover } from "./cover-photo.js";
 import type { CreateVehicleInput, UpdateVehicleInput } from "./schemas.js";
 
-export type Vehicle = typeof vehicles.$inferSelect;
+export type Vehicle = typeof vehicles.$inferSelect & { coverPhotoId: string | null };
 type VehicleStatus = "active" | "retired" | "all";
 
 const REGISTRATION_TAKEN = {
@@ -44,7 +45,7 @@ export class FleetService {
           : undefined;
     return withTenant(this.db, tenant.organizationId, (tx) =>
       tx
-        .select()
+        .select(vehicleWithCover())
         .from(vehicles)
         .where(filter)
         .orderBy(asc(vehicles.make), asc(vehicles.model), asc(vehicles.registration)),
@@ -61,7 +62,7 @@ export class FleetService {
         const [created] = await tx
           .insert(vehicles)
           .values({ ...input, organizationId: tenant.organizationId })
-          .returning();
+          .returning(vehicleWithCover());
         await this.audit(tx, tenant, actor, "vehicle.create", created!.id, null, created);
         return created!;
       });
@@ -84,7 +85,7 @@ export class FleetService {
           .update(vehicles)
           .set({ ...input, updatedAt: sql`now()` })
           .where(eq(vehicles.id, id))
-          .returning();
+          .returning(vehicleWithCover());
         await this.audit(tx, tenant, actor, "vehicle.update", id, before, after);
         return after!;
       });
@@ -137,7 +138,7 @@ export class FleetService {
         .update(vehicles)
         .set({ retiredAt: retired ? sql`now()` : null, updatedAt: sql`now()` })
         .where(eq(vehicles.id, id))
-        .returning();
+        .returning(vehicleWithCover());
       await this.audit(
         tx,
         tenant,
@@ -152,7 +153,7 @@ export class FleetService {
   }
 
   private async find(tx: Transaction, id: string, lock = false): Promise<Vehicle> {
-    const query = tx.select().from(vehicles).where(eq(vehicles.id, id));
+    const query = tx.select(vehicleWithCover()).from(vehicles).where(eq(vehicles.id, id));
     const [row] = lock ? await query.for("update") : await query;
     if (!row) throw new NotFoundException({ code: "NOT_FOUND", message: "Véhicule introuvable." });
     return row;

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AvailabilityCard } from "@/components/fleet/availability-card";
 import { Plate } from "@/components/fleet/plate";
 import { StatusPill } from "@/components/fleet/status-pill";
-import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
+import { VehicleGallery } from "@/components/fleet/vehicle-gallery";
 import { VehicleForm } from "@/components/fleet/vehicle-form";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +76,12 @@ export default function VehiclePage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const onCoverChange = useCallback(
+    (coverPhotoId: string | null) =>
+      setVehicle((v) => (v && v.coverPhotoId !== coverPhotoId ? { ...v, coverPhotoId } : v)),
+    [],
+  );
 
   if (error) {
     return (
@@ -157,23 +163,7 @@ export default function VehiclePage() {
             className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
             aria-label="Caractéristiques"
           >
-            <figure
-              className="flex min-h-56 flex-col justify-end rounded-lg px-6 pt-10 pb-3"
-              style={{
-                backgroundImage:
-                  "radial-gradient(120% 90% at 50% 100%, var(--stage-floor) 0%, var(--stage) 60%)",
-              }}
-            >
-              <VehicleSilhouette
-                category={vehicle.category}
-                color={vehicle.color}
-                className="mx-auto w-[88%] max-w-md"
-              />
-              <figcaption className="mt-3 text-xs text-ink-subtle">
-                Dessin selon la catégorie et la couleur. Les photos de l&apos;agence prendront sa
-                place plus tard.
-              </figcaption>
-            </figure>
+            <VehicleGallery vehicle={vehicle} canManage={canManage} onCoverChange={onCoverChange} />
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <Fact label="Catégorie" value={CATEGORY_LABELS[vehicle.category]} />
               <Fact label="Énergie" value={FUEL_LABELS[vehicle.fuel]} />
