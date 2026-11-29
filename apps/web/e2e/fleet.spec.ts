@@ -30,6 +30,7 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await page.getByLabel("Boîte de vitesses").selectOption("automatic");
   await page.getByLabel("Année (facultatif)").fill("2023");
   await page.getByLabel("Kilométrage (facultatif)").fill("18 500");
+  await page.getByLabel("Couleur (facultatif)").fill("Rouge flamme");
   // Erreur renvoyée par le serveur, affichée sous le bon champ.
   await page.getByLabel("Numéro VIN (facultatif)").fill("TROPCOURT");
   await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
@@ -59,7 +60,21 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await page.getByRole("link", { name: "← Flotte" }).click();
   const table = page.getByRole("table", { name: "Véhicules" });
   await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByRole("img", { name: "Silhouette citadine" })).toBeVisible();
   await snap(page, "23-flotte");
+
+  // Sur téléphone : onglets en bas et menu complet.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tabs = page.getByRole("navigation", { name: "Rubriques principales" });
+  await expect(tabs.getByRole("link", { name: "Flotte" })).toHaveAttribute("aria-current", "page");
+  await snap(page, "24-flotte-mobile");
+  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu.getByRole("link", { name: "Équipe" })).toBeVisible();
+  await snap(page, "25-menu-mobile");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   // Modification.
   await table.getByRole("link", { name: "AB-123-CD" }).click();

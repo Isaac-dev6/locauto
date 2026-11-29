@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { Plate } from "@/components/fleet/plate";
+import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
 import { usePro } from "@/lib/pro-context";
 import {
   CATEGORY_LABELS,
@@ -112,8 +113,17 @@ export default function FleetPage() {
                     </Link>
                   </td>
                   <td className="px-5 py-3 text-ink">
-                    {v.make} {v.model}
-                    {v.year && <span className="ml-1.5 text-ink-subtle">{v.year}</span>}
+                    <span className="flex items-center gap-3">
+                      <VehicleSilhouette
+                        category={v.category}
+                        color={v.color}
+                        className="w-16 shrink-0"
+                      />
+                      <span>
+                        {v.make} {v.model}
+                        {v.year && <span className="ml-1.5 text-ink-subtle">{v.year}</span>}
+                      </span>
+                    </span>
                   </td>
                   <td className="px-5 py-3 text-ink-muted">{CATEGORY_LABELS[v.category]}</td>
                   <td className="px-5 py-3 text-ink-muted">
@@ -132,18 +142,25 @@ export default function FleetPage() {
               <li key={v.id}>
                 <Link
                   href={`/pro/flotte/${v.id}`}
-                  className="block px-4 py-3.5 active:bg-surface-muted"
+                  className="flex items-center gap-3 px-4 py-3.5 active:bg-surface-muted"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium text-ink">
-                      {v.make} {v.model}
-                    </span>
-                    <Plate value={v.registration} />
+                  <VehicleSilhouette
+                    category={v.category}
+                    color={v.color}
+                    className="w-16 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-medium text-ink">
+                        {v.make} {v.model}
+                      </span>
+                      <Plate value={v.registration} />
+                    </div>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {CATEGORY_LABELS[v.category]} · {FUEL_LABELS[v.fuel]} ·{" "}
+                      {formatMileage(v.mileageKm)}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {CATEGORY_LABELS[v.category]} · {FUEL_LABELS[v.fuel]} ·{" "}
-                    {formatMileage(v.mileageKm)}
-                  </p>
                 </Link>
               </li>
             ))}
