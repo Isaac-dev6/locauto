@@ -46,6 +46,12 @@ function defaultLocal(days: number, timeZone: string): string {
   return `${d.toISOString().slice(0, 10)}T09:00`;
 }
 
+function nextDay(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 function customerLabel(c: CustomerOption): string {
   return [customerName(c), c.companyName, c.email].filter(Boolean).join(" · ");
 }
@@ -56,6 +62,8 @@ export function BookingForm({
   settings,
   timeZone,
   initialCustomerId,
+  initialVehicleId,
+  initialDay,
   submitLabel,
   onSubmit,
   onCancel,
@@ -64,6 +72,9 @@ export function BookingForm({
   settings: BookingSettings;
   timeZone: string;
   initialCustomerId?: string;
+  /** Depuis le planning : véhicule et jour de départ cliqués. */
+  initialVehicleId?: string;
+  initialDay?: string;
   submitLabel: string;
   onSubmit: (payload: BookingPayload) => Promise<void>;
   onCancel?: () => void;
@@ -76,13 +87,22 @@ export function BookingForm({
     return list;
   }, [settings, booking]);
 
+  const validDay = initialDay && /^\d{4}-\d{2}-\d{2}$/.test(initialDay) ? initialDay : null;
   const [start, setStart] = useState(
-    booking ? isoToZoned(booking.startsAt, timeZone) : defaultLocal(1, timeZone),
+    booking
+      ? isoToZoned(booking.startsAt, timeZone)
+      : validDay
+        ? `${validDay}T09:00`
+        : defaultLocal(1, timeZone),
   );
   const [end, setEnd] = useState(
-    booking ? isoToZoned(booking.endsAt, timeZone) : defaultLocal(2, timeZone),
+    booking
+      ? isoToZoned(booking.endsAt, timeZone)
+      : validDay
+        ? `${nextDay(validDay)}T09:00`
+        : defaultLocal(2, timeZone),
   );
-  const [vehicleId, setVehicleId] = useState(booking?.vehicleId ?? "");
+  const [vehicleId, setVehicleId] = useState(booking?.vehicleId ?? initialVehicleId ?? "");
   const [vehicles, setVehicles] = useState<AvailableVehicle[] | null>(null);
   const [vehiclesError, setVehiclesError] = useState<string | null>(null);
 

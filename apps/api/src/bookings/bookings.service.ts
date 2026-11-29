@@ -31,6 +31,7 @@ import type {
   CreateBookingInput,
   HandoverMode,
   ListBookingsQuery,
+  PlanningQuery,
   UpdateBookingInput,
 } from "./schemas.js";
 
@@ -317,6 +318,71 @@ export class BookingsService {
         .where(eq(availabilityBlocks.bookingId, id));
       await this.audit(tx, tenant, actor, "booking.cancel", "booking", id, null);
       return this.find(tx, id);
+    });
+  }
+
+  // --- Planning ---------------------------------------------------------------
+
+  /**
+   * Véhicules en service et leurs occupations actives qui touchent la période [from, to) :
+   * réservations confirmées, entretiens, indisponibilités.
+   */
+  planning(tenant: TenantContext, query: PlanningQuery) {
+    const range = period(query.from, query.to);
+    return withTenant(this.db, tenant.organizationId, async (tx) => {
+      const fleet = await tx
+        .select({
+          id: vehicles.id,
+          registration: vehicles.registration,
+          make: vehicles.make,
+          model: vehicles.model,
+        })
+        .from(vehicles)
+        .where(isNull(vehicles.retiredAt))
+        .orderBy(asc(vehicles.make), asc(vehicles.model), asc(vehicles.registration));
+      const rows = await tx
+        .select({
+          id: availabilityBlocks.id,
+          vehicleId: availabilityBlocks.vehicleId,
+          kind: availabilityBlocks.kind,
+          note: availabilityBlocks.note,
+          startsAt: sql<string>`lower(${availabilityBlocks.period})`,
+          endsAt: sql<string>`upper(${availabilityBlocks.period})`,
+          bookingId: bookings.id,
+          reference: bookings.reference,
+          handoverMode: bookings.handoverMode,
+          customerFirstName: customers.firstName,
+          customerLastName: customers.lastName,
+        })
+        .from(availabilityBlocks)
+        .leftJoin(bookings, eq(bookings.id, availabilityBlocks.bookingId))
+        .leftJoin(customers, eq(customers.id, bookings.customerId))
+        .where(
+          and(
+            eq(availabilityBlocks.active, true),
+            sql`${availabilityBlocks.period} && ${range}::tstzrange`,
+          ),
+        )
+        .orderBy(sql`lower(${availabilityBlocks.period})`);
+      return {
+        vehicles: fleet,
+        blocks: rows.map((r) => ({
+          id: r.id,
+          vehicleId: r.vehicleId,
+          kind: r.kind,
+          note: r.note,
+          startsAt: new Date(r.startsAt).toISOString(),
+          endsAt: new Date(r.endsAt).toISOString(),
+          booking: r.bookingId
+            ? {
+                id: r.bookingId,
+                reference: r.reference!,
+                handoverMode: r.handoverMode!,
+                customerName: `${r.customerFirstName} ${r.customerLastName}`,
+              }
+            : null,
+        })),
+      };
     });
   }
 
