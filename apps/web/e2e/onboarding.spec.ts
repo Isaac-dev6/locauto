@@ -22,6 +22,7 @@ async function confirmEmail(page: Page, email: string) {
   await page.getByRole("button", { name: "Confirmer mon adresse" }).click();
   await expect(page.getByRole("heading", { name: "Adresse confirmée" })).toBeVisible();
   await page.getByRole("link", { name: "Se connecter" }).click();
+  await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
 }
 
 async function login(page: Page, email: string, password = PASSWORD) {
@@ -42,7 +43,7 @@ test("une gérante crée son compte, son agence, et invite un agent", async ({ p
   await page.goto("/");
   await snap(page, "01-accueil");
   await page.getByRole("link", { name: "Créer un compte" }).click();
-  await expect(page).toHaveURL(/\/inscription$/);
+  await expect(page.getByRole("heading", { name: "Créer votre compte" })).toBeVisible();
   await snap(page, "02-inscription");
 
   // Les erreurs de saisie s'affichent sous les champs, sans appel au serveur.
@@ -115,6 +116,7 @@ test("l'agent invité crée son compte et rejoint l'agence", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Rejoindre une équipe" })).toBeVisible();
   await snap(page, "09-invitation");
   await page.getByRole("link", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("heading", { name: "Créer votre compte" })).toBeVisible();
 
   await signup(page, "Yanis", "Benali", agentEmail);
   await confirmEmail(page, agentEmail);
@@ -149,6 +151,8 @@ test("la gérante voit l'agent dans l'équipe et peut changer son rôle", async 
 test("mot de passe oublié : lien, nouveau mot de passe, connexion", async ({ page }) => {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  // Navigation côté client : on attend la nouvelle page avant de remplir (sinon on remplit /connexion).
+  await expect(page.getByRole("heading", { name: "Mot de passe oublié" })).toBeVisible();
   await page.getByLabel("Adresse e-mail").fill(agentEmail);
   await page.getByRole("button", { name: "Envoyer le lien" }).click();
   await expect(page.getByText("Si un compte existe pour cette adresse")).toBeVisible();
@@ -164,6 +168,7 @@ test("mot de passe oublié : lien, nouveau mot de passe, connexion", async ({ pa
   await expect(page.getByRole("heading", { name: "Mot de passe modifié" })).toBeVisible();
 
   await page.getByRole("link", { name: "Se connecter" }).click();
+  await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
   await login(page, agentEmail, newPassword);
   await expect(page).toHaveURL(/\/pro$/);
 });
