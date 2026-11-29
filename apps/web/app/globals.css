@@ -1,17 +1,19 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/geist-mono";
 
 /*
- * Design system Locauto — jetons de base.
- * Règles : une seule couleur de marque, des neutres légèrement chauds, aucun dégradé,
- * des ombres très discrètes, une grille d'espacement en multiples de 4 px.
+ * Design system Locauto — direction « Bordeaux » (ADR 0013).
+ * Règles : une seule couleur de marque (bordeaux profond), des neutres chauds, aucun dégradé,
+ * des cartes posées sur une ombre légère plutôt que cernées, des rayons généreux, des boutons en pilule.
  * Chaque couleur est redéfinie pour le mode sombre ; les composants n'utilisent que ces jetons.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -33,12 +35,12 @@
   --color-success-soft: var(--success-soft);
   --color-focus: var(--focus);
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
 
-  --shadow-card: 0 1px 2px rgb(16 18 22 / 0.04), 0 1px 1px rgb(16 18 22 / 0.03);
-  --shadow-pop: 0 8px 24px rgb(16 18 22 / 0.08), 0 2px 6px rgb(16 18 22 / 0.04);
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -50,62 +52,65 @@
   --text-lg--line-height: 1.625rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.875rem;
-  --text-2xl: 1.75rem;
+  --text-2xl: 1.875rem;
   --text-2xl--line-height: 2.25rem;
-  --text-3xl: 2.25rem;
-  --text-3xl--line-height: 2.625rem;
+  --text-3xl: 2.375rem;
+  --text-3xl--line-height: 2.75rem;
 }
 
 :root {
-  --canvas: #f7f7f5;
+  --canvas: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f1f1ee;
-  --ink: #15171b;
-  --ink-muted: #585d68;
-  --ink-subtle: #8a8f99;
-  --line: #e6e6e2;
-  --line-strong: #d3d3ce;
-  --brand: #0f5c4d;
-  --brand-hover: #0b4b3f;
-  --brand-soft: #e7f0ed;
+  --surface-muted: #f6f4f3;
+  --ink: #1d1a19;
+  --ink-muted: #68605d;
+  --ink-subtle: #9c938f;
+  --line: #efebe9;
+  --line-strong: #e0d9d6;
+  --brand: #7c1d35;
+  --brand-hover: #66172b;
+  --brand-soft: #f8ecef;
   --on-brand: #ffffff;
-  --panel: #0f5c4d;
-  --on-panel: #ffffff;
+  --panel: #f6f1ef;
+  --on-panel: #1d1a19;
   --danger: #b42318;
   --danger-soft: #fdf1ef;
   --success: #067647;
   --success-soft: #ebf8f1;
-  --focus: #2b7a69;
+  --focus: #7c1d35;
+  --elevation-card: 0 1px 2px rgb(29 26 25 / 0.04), 0 6px 20px rgb(29 26 25 / 0.05);
+  --elevation-pop: 0 12px 32px rgb(29 26 25 / 0.1), 0 2px 6px rgb(29 26 25 / 0.05);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0e0f11;
-    --surface: #15171a;
-    --surface-muted: #1b1d21;
-    --ink: #ecedef;
-    --ink-muted: #a3a8b2;
-    --ink-subtle: #6f7480;
-    --line: #25282d;
-    --line-strong: #33373e;
-    --brand: #4fb89f;
-    --brand-hover: #67c7b0;
-    --brand-soft: #12302a;
-    --on-brand: #06231d;
-    --panel: #10332c;
-    --on-panel: #e6f2ef;
+    --canvas: #141110;
+    --surface: #1c1817;
+    --surface-muted: #25201e;
+    --ink: #f3efed;
+    --ink-muted: #b2a8a4;
+    --ink-subtle: #7d7470;
+    --line: #2c2624;
+    --line-strong: #3a3331;
+    --brand: #e0798f;
+    --brand-hover: #eb93a6;
+    --brand-soft: #3a1820;
+    --on-brand: #22090f;
+    --panel: #1c1817;
+    --on-panel: #f3efed;
     --danger: #f97066;
     --danger-soft: #2b1513;
     --success: #47cd89;
     --success-soft: #0f2a1d;
-    --focus: #67c7b0;
+    --focus: #e88a9e;
+    --elevation-card: 0 0 0 1px rgb(255 255 255 / 0.02);
+    --elevation-pop: 0 12px 32px rgb(0 0 0 / 0.5);
     color-scheme: dark;
   }
 }
 
 html {
-  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

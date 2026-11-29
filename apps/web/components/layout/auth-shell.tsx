@@ -25,7 +25,7 @@ export function AuthShell({
         </Link>
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-[400px]">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+            <h1 className="text-2xl font-bold tracking-[-0.03em] text-ink">{title}</h1>
             {description && <p className="mt-2 text-base text-ink-muted">{description}</p>}
             <div className="mt-8">{children}</div>
             {footer && <div className="mt-8 text-sm text-ink-muted">{footer}</div>}
@@ -43,12 +43,12 @@ export function AuthShell({
 function BrandPanel() {
   return (
     <div className="flex h-full flex-col justify-between p-12 text-on-panel">
-      <Logo inverted />
+      <Logo />
       <div className="max-w-md">
-        <p className="text-3xl font-semibold leading-tight tracking-[-0.025em]">
+        <p className="text-3xl font-bold leading-tight tracking-[-0.035em] text-balance">
           Votre flotte, vos réservations et vos contrats, au même endroit.
         </p>
-        <p className="mt-4 text-base text-on-panel/75">
+        <p className="mt-4 text-base text-ink-muted">
           Le logiciel des loueurs de voitures, conçu pour le comptoir comme pour le bureau.
         </p>
       </div>
@@ -80,23 +80,15 @@ function PlanningMotif() {
               stroke="currentColor"
               strokeOpacity="0.12"
             />
-            <rect
-              x={a * 3}
-              y={y}
-              width={w1 * 3}
-              height="18"
-              rx="4"
-              fill="currentColor"
-              fillOpacity="0.9"
-            />
+            <rect x={a * 3} y={y} width={w1 * 3} height="18" rx="9" className="fill-brand" />
             <rect
               x={(a + w1 + b / 4) * 3}
               y={y}
               width={w2 * 3}
               height="18"
-              rx="4"
-              fill="currentColor"
-              fillOpacity="0.35"
+              rx="9"
+              className="fill-brand"
+              fillOpacity="0.28"
             />
           </g>
         );

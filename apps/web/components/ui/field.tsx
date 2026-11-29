@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 import { cn } from "@/lib/cn";
 
 const control =
-  "block w-full h-10 rounded-md border bg-surface px-3 text-base text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-focus/30 focus:border-focus";
+  "block w-full h-11 rounded-md border bg-surface px-3 text-base text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:outline-none focus-visible:outline-none focus:ring-4 focus:ring-focus/15 focus:border-focus";
 
 interface FieldShellProps {
   label: string;
@@ -97,7 +97,7 @@ export function SelectField({
         )}
         style={{
           backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8f99' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")",
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239c938f' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")",
           backgroundPosition: "right 0.75rem center",
         }}
         aria-invalid={error ? true : undefined}

@@ -11,7 +11,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-sm px-2 text-xs font-medium",
+        "inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium",
         tone === "brand" ? "bg-brand-soft text-brand" : "bg-surface-muted text-ink-muted",
       )}
     >

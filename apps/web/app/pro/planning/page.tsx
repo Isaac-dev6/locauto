@@ -128,14 +128,13 @@ export default function PlanningPage() {
                       className={cn(
                         "border-b border-l border-line px-1 py-2 text-center text-xs",
                         weekend && "bg-surface-muted/60",
-                        day === today && "bg-brand-soft",
                       )}
                     >
                       <span className="block text-ink-muted">{h.weekday}</span>
                       <span
                         className={cn(
-                          "block text-sm font-semibold",
-                          day === today ? "text-brand" : "text-ink",
+                          "mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold",
+                          day === today ? "bg-brand text-on-brand" : "text-ink",
                         )}
                       >
                         {h.date}
@@ -225,7 +224,7 @@ function VehicleRow({
             const cls = cn(
               "block border-l border-line",
               weekend && "bg-surface-muted/60",
-              day === today && "bg-brand-soft/60",
+              day === today && "bg-brand-soft/40",
             );
             return canBook && day >= today ? (
               <Link
@@ -257,7 +256,7 @@ function VehicleRow({
               href={`/pro/reservations/${b.booking.id}`}
               title={title}
               aria-label={`Réservation ${b.booking.reference}, ${b.booking.customerName}, ${HANDOVER_LABELS[b.booking.handoverMode]}, du ${formatDateTime(b.startsAt, timeZone)} au ${formatDateTime(b.endsAt, timeZone)}`}
-              className={cn(cls, "bg-brand text-on-brand shadow-sm hover:bg-brand-hover")}
+              className={cn(cls, "bg-brand text-on-brand hover:bg-brand-hover")}
               style={style}
             >
               <span className="truncate">

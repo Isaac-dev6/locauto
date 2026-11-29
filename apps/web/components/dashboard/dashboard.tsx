@@ -131,9 +131,9 @@ export function Dashboard({ timeZone, canSeeStats }: { timeZone: string; canSeeS
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-line bg-surface px-5 py-4 shadow-card">
+    <div className="rounded-lg border border-line/70 bg-surface px-5 py-5 shadow-card">
       <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tracking-[-0.01em] text-ink tabular-nums">
+      <dd className="mt-1.5 text-2xl font-bold tracking-[-0.03em] text-ink tabular-nums">
         {value}
       </dd>
       {hint && <dd className="mt-0.5 text-xs text-ink-subtle">{hint}</dd>}

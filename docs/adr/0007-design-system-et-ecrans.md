@@ -1,6 +1,6 @@
 # ADR 0007 — Design system et premiers écrans
 
-Date : 29 novembre 2026 · Statut : accepté
+Date : 29 novembre 2026 · Statut : accepté (couleur et typographie remplacées par l'ADR 0013)
 
 ## Contexte
 
