@@ -1,3 +1,4 @@
+import type { VehicleCategory } from "@/lib/vehicles";
 export type HandoverMode = "agency" | "delivery" | "self_service";
 export type BookingStatus = "confirmed" | "cancelled";
 
@@ -18,7 +19,14 @@ export interface Booking {
   cancelledAt: string | null;
   cancellationReason: string | null;
   createdAt: string;
-  vehicle: { id: string; registration: string; make: string; model: string };
+  vehicle: {
+    id: string;
+    registration: string;
+    make: string;
+    model: string;
+    category: VehicleCategory;
+    color: string | null;
+  };
   customer: {
     id: string;
     firstName: string;
@@ -99,6 +107,13 @@ export interface PlanningBlock {
 }
 
 export interface Planning {
-  vehicles: Array<{ id: string; registration: string; make: string; model: string }>;
+  vehicles: Array<{
+    id: string;
+    registration: string;
+    make: string;
+    model: string;
+    category: VehicleCategory;
+    color: string | null;
+  }>;
   blocks: PlanningBlock[];
 }

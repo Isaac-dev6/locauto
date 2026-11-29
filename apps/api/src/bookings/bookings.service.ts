@@ -37,6 +37,7 @@ import type {
 } from "./schemas.js";
 
 type BookingRow = typeof bookings.$inferSelect;
+type VehicleRow = typeof vehicles.$inferSelect;
 export type BookingSettings = Omit<typeof bookingSettings.$inferSelect, "updatedAt">;
 
 /** Nombre maximum de réservations renvoyées par liste ; la pagination viendra avec le volume. */
@@ -83,6 +84,8 @@ const bookingColumns = {
     registration: vehicles.registration,
     make: vehicles.make,
     model: vehicles.model,
+    category: vehicles.category,
+    color: vehicles.color,
   },
   customer: {
     id: customers.id,
@@ -96,7 +99,14 @@ const bookingColumns = {
 
 type JoinedBooking = {
   booking: BookingRow;
-  vehicle: { id: string; registration: string; make: string; model: string };
+  vehicle: {
+    id: string;
+    registration: string;
+    make: string;
+    model: string;
+    category: VehicleRow["category"];
+    color: string | null;
+  };
   customer: {
     id: string;
     firstName: string;
@@ -337,6 +347,8 @@ export class BookingsService {
           registration: vehicles.registration,
           make: vehicles.make,
           model: vehicles.model,
+          category: vehicles.category,
+          color: vehicles.color,
         })
         .from(vehicles)
         .where(isNull(vehicles.retiredAt))

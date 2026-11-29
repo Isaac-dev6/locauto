@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plate } from "@/components/fleet/plate";
+import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { api, errorMessage } from "@/lib/api";
@@ -171,6 +172,11 @@ function Movements({
                   <span className="w-12 shrink-0 text-sm font-semibold text-ink tabular-nums">
                     {at(b)}
                   </span>
+                  <VehicleSilhouette
+                    category={b.vehicle.category}
+                    color={b.vehicle.color}
+                    className="hidden w-16 shrink-0 sm:block"
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">
                       {customerName(b.customer)}

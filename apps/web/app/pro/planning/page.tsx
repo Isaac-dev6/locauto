@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
@@ -109,7 +110,9 @@ export default function PlanningPage() {
             <div className="overflow-x-auto">
               <div
                 className="grid min-w-[60rem]"
-                style={{ gridTemplateColumns: `11rem repeat(${DAYS}, minmax(3.25rem, 1fr))` }}
+                style={{
+                  gridTemplateColumns: `clamp(9rem, 30vw, 14rem) repeat(${DAYS}, minmax(3.25rem, 1fr))`,
+                }}
                 role="grid"
                 aria-label="Planning des véhicules"
               >
@@ -196,16 +199,23 @@ function VehicleRow({
     <>
       <div
         role="rowheader"
-        className="sticky left-0 z-20 flex min-h-14 flex-col justify-center border-b border-line bg-surface px-4 py-2"
+        className="sticky left-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-surface px-3 py-2"
       >
-        <Link
-          href={`/pro/flotte/${vehicle.id}`}
-          className="truncate text-sm font-medium text-ink underline-offset-2 hover:underline"
-        >
-          {label}
-        </Link>
-        <span className="font-mono text-xs text-ink-muted">
-          {formatRegistration(vehicle.registration)}
+        <VehicleSilhouette
+          category={vehicle.category}
+          color={vehicle.color}
+          className="hidden w-14 shrink-0 sm:block"
+        />
+        <span className="flex min-w-0 flex-col">
+          <Link
+            href={`/pro/flotte/${vehicle.id}`}
+            className="truncate text-sm font-medium text-ink underline-offset-2 hover:underline"
+          >
+            {label}
+          </Link>
+          <span className="font-mono text-xs text-ink-muted">
+            {formatRegistration(vehicle.registration)}
+          </span>
         </span>
       </div>
       <div
