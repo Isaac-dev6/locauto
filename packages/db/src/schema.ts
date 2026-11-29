@@ -176,3 +176,70 @@ export const auditLogs = pgTable(
   },
   (t) => [index("audit_logs_org_created_idx").on(t.organizationId, t.createdAt)],
 );
+
+// ---------------------------------------------------------------------------
+// Authentification (tables globales, gérées uniquement par le module Identité)
+// ---------------------------------------------------------------------------
+
+/** Session de connexion. Seul le hachage SHA-256 du jeton est stocké : une fuite de la base ne permet pas de se connecter. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    activeOrganizationId: uuid("active_organization_id").references(() => organizations.id, {
+      onDelete: "set null",
+    }),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("sessions_token_hash_unique").on(t.tokenHash),
+    index("sessions_user_idx").on(t.userId),
+  ],
+);
+
+export const authTokenPurpose = pgEnum("auth_token_purpose", [
+  "email_verification",
+  "password_reset",
+]);
+
+/** Jeton à usage unique envoyé par e-mail (vérification d'adresse, réinitialisation de mot de passe). */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: authTokenPurpose("purpose").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("auth_tokens_token_hash_unique").on(t.tokenHash),
+    index("auth_tokens_user_purpose_idx").on(t.userId, t.purpose),
+  ],
+);
+
+/** Tentatives de connexion, pour limiter les essais de mot de passe (partagé entre tous les serveurs). */
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    ip: text("ip"),
+    succeeded: boolean("succeeded").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("login_attempts_email_created_idx").on(sql`lower(${t.email})`, t.createdAt)],
+);
