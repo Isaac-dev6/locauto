@@ -16,7 +16,6 @@ import type { Vehicle } from "@/lib/vehicles";
  * sont cliquables ; les modules à venir sont listés comme tels, sans faux chiffres.
  */
 const UPCOMING = [
-  { title: "Clients", text: "Fiches clients, permis et historique de location." },
   {
     title: "Réservations",
     text: "Réservations au comptoir et par téléphone, sans double location.",

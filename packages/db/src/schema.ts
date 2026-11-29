@@ -14,6 +14,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -160,6 +161,50 @@ export const vehicles = pgTable(
     check("vehicles_year_range", sql`${t.year} is null or ${t.year} between 1950 and 2100`),
     check("vehicles_mileage_positive", sql`${t.mileageKm} is null or ${t.mileageKm} >= 0`),
     check("vehicles_registration_format", sql`${t.registration} ~ '^[A-Z0-9]{2,12}$'`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Clients (CRM) — données personnelles : voir docs/adr/0010-clients.md
+// ---------------------------------------------------------------------------
+
+/**
+ * Client d'une agence (particulier, ou contact d'une entreprise cliente).
+ * Les dates de naissance et de permis sont des dates calendaires (`date`), sans heure ni fuseau.
+ * Un client n'est jamais visible d'une autre agence, même s'il loue chez les deux.
+ */
+export const customers = pgTable(
+  "customers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    companyName: text("company_name"),
+    email: text("email"),
+    phone: text("phone"),
+    birthDate: date("birth_date"),
+    addressLine: text("address_line"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+    country: text("country").notNull().default("FR"),
+    licenseNumber: text("license_number"),
+    licenseIssuedOn: date("license_issued_on"),
+    licenseCountry: text("license_country"),
+    notes: text("notes"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("customers_org_name_idx").on(t.organizationId, t.lastName, t.firstName),
+    check("customers_country_iso", sql`${t.country} ~ '^[A-Z]{2}$'`),
+    check(
+      "customers_license_country_iso",
+      sql`${t.licenseCountry} is null or ${t.licenseCountry} ~ '^[A-Z]{2}$'`,
+    ),
   ],
 );
 

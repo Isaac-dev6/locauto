@@ -127,6 +127,7 @@ function ProHeader() {
     ? [
         { href: "/pro", label: "Accueil" },
         ...(can("fleet.read") ? [{ href: "/pro/flotte", label: "Flotte" }] : []),
+        ...(can("customers.read") ? [{ href: "/pro/clients", label: "Clients" }] : []),
         ...(can("members.read") ? [{ href: "/pro/equipe", label: "Équipe" }] : []),
       ]
     : [];

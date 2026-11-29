@@ -36,6 +36,20 @@
       "when": 1795967456396,
       "tag": "0004_fleet",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795968109995,
+      "tag": "0005_customers",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795968110797,
+      "tag": "0006_customers_rls",
+      "breakpoints": true
     }
   ]
 }
