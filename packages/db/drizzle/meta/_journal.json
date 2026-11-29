@@ -64,6 +64,13 @@
       "when": 1795972693986,
       "tag": "0008_bookings_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795975319968,
+      "tag": "0009_administration",
+      "breakpoints": true
     }
   ]
 }

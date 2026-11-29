@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "generate": "drizzle-kit generate",
     "migrate": "node --env-file-if-exists=../../.env dist/migrate.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "admin": "node --env-file-if-exists=../../.env dist/admins.js"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
  * Ports 3000/4000 : le relais `/api/*` de Next.js est figé au build (variable API_URL).
  */
 export const OUTBOX_FILE = fileURLToPath(new URL("./e2e/.outbox.jsonl", import.meta.url));
-const DATABASE_URL =
+export const DATABASE_URL =
   process.env.E2E_DATABASE_URL ?? "postgres://locauto:locauto@localhost:5432/locauto_test";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 

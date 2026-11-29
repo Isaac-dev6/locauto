@@ -98,7 +98,9 @@ export interface Profile {
     lastName: string | null;
     emailVerifiedAt: string | null;
   };
-  memberships: Array<{ organizationId: string; name: string; role: Role }>;
+  memberships: Array<{ organizationId: string; name: string; role: Role; suspended: boolean }>;
+  /** Membre de l'équipe Locauto : accès au back-office `/admin`. */
+  isPlatformAdmin: boolean;
 }
 
 export interface Organization {

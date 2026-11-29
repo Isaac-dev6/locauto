@@ -96,8 +96,18 @@ export class OrganizationsService {
   }
 
   async current(tenant: TenantContext) {
+    // Champs explicites : le motif de suspension reste interne à l'équipe Locauto.
     const [org] = await this.db
-      .select()
+      .select({
+        id: organizations.id,
+        type: organizations.type,
+        name: organizations.name,
+        legalName: organizations.legalName,
+        siret: organizations.siret,
+        timezone: organizations.timezone,
+        createdAt: organizations.createdAt,
+        updatedAt: organizations.updatedAt,
+      })
       .from(organizations)
       .where(eq(organizations.id, tenant.organizationId));
     return { organization: org, role: tenant.role, capabilities: capabilitiesOf(tenant.role) };
