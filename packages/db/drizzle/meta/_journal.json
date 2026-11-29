@@ -71,6 +71,20 @@
       "when": 1795975319968,
       "tag": "0009_administration",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795988579295,
+      "tag": "0010_vehicle_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795988583958,
+      "tag": "0011_vehicle_photos_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -275,6 +275,8 @@ function VehicleRow({
         <VehicleThumb
           category={vehicle.category}
           color={vehicle.color}
+          vehicleId={vehicle.id}
+          photoId={vehicle.coverPhotoId}
           className="hidden w-[4.5rem] shrink-0 sm:block"
         />
         <span className="flex min-w-0 flex-col">

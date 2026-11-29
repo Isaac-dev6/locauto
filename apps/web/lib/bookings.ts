@@ -26,6 +26,7 @@ export interface Booking {
     model: string;
     category: VehicleCategory;
     color: string | null;
+    coverPhotoId: string | null;
   };
   customer: {
     id: string;
@@ -114,6 +115,7 @@ export interface Planning {
     model: string;
     category: VehicleCategory;
     color: string | null;
+    coverPhotoId: string | null;
   }>;
   blocks: PlanningBlock[];
 }

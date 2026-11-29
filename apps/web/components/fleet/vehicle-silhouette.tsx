@@ -1,4 +1,6 @@
-import { useId, type ReactNode } from "react";
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { CATEGORY_LABELS, type VehicleCategory } from "@/lib/vehicles";
 import { paintFor, shadePaint } from "@/lib/vehicle-paint";
@@ -6,8 +8,8 @@ import { paintFor, shadePaint } from "@/lib/vehicle-paint";
 /**
  * Voiture de profil dessinée par Locauto pour chaque catégorie (aucune photo, aucune marque
  * reproduite), avant à droite. Elle prend la teinte déduite de la couleur saisie dans la fiche, avec
- * un léger modelé ; sans couleur reconnue, elle reste grise. Les photos de l'agence prendront la même
- * place, sur la même scène (ADR 0015).
+ * un léger modelé ; sans couleur reconnue, elle reste grise. Dès que l'agence ajoute une photo, la
+ * photo principale prend sa place partout (ADR 0016) ; le dessin reste pour les véhicules sans photo.
  */
 interface Shape {
   body: string;
@@ -156,19 +158,73 @@ export function VehicleStage({ children, className }: { children: ReactNode; cla
   );
 }
 
-/** Voiture posée sur sa scène, en vignette (listes, planning, frise). */
+/** Adresse d'une photo de véhicule, servie par l'API (session de l'agence obligatoire). */
+export function vehiclePhotoUrl(vehicleId: string, photoId: string) {
+  return `/api/fleet/vehicles/${vehicleId}/photos/${photoId}`;
+}
+
+/**
+ * Photo d'un véhicule ; si elle ne se charge pas (supprimée entre-temps, réseau), on affiche
+ * `fallback` à la place, sans image cassée.
+ */
+export function VehiclePicture({
+  vehicleId,
+  photoId,
+  alt = "",
+  className,
+  fallback,
+  eager = false,
+}: {
+  vehicleId: string;
+  photoId: string;
+  alt?: string;
+  className?: string;
+  fallback: ReactNode;
+  eager?: boolean;
+}) {
+  const [failedId, setFailedId] = useState<string | null>(null);
+  if (failedId === photoId) return <>{fallback}</>;
+  return (
+    <img
+      src={vehiclePhotoUrl(vehicleId, photoId)}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      className={className}
+      onError={() => setFailedId(photoId)}
+    />
+  );
+}
+
+/**
+ * Vignette d'un véhicule (listes, planning, accueil) : sa photo principale, ou à défaut sa
+ * silhouette posée sur la scène.
+ */
 export function VehicleThumb({
   category,
   color,
+  vehicleId,
+  photoId,
   className,
 }: {
   category: VehicleCategory;
   color: string | null;
+  vehicleId?: string;
+  photoId?: string | null;
   className?: string;
 }) {
-  return (
+  const drawing = (
     <VehicleStage className={cn("px-1.5 pt-1.5 pb-0.5", className)}>
       <VehicleSilhouette category={category} color={color} />
     </VehicleStage>
+  );
+  if (!vehicleId || !photoId) return drawing;
+  return (
+    <VehiclePicture
+      vehicleId={vehicleId}
+      photoId={photoId}
+      fallback={drawing}
+      className={cn("aspect-[21/10] rounded-[12px] bg-stage object-cover", className)}
+    />
   );
 }

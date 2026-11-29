@@ -26,6 +26,7 @@ const booking = (over: Partial<Booking>): Booking => ({
     model: "Clio",
     category: "city",
     color: "Blanc",
+    coverPhotoId: null,
   },
   customer: {
     id: "c1",
@@ -77,6 +78,7 @@ describe("todayTasks", () => {
           model: "3008",
           category: "suv",
           color: null,
+          coverPhotoId: null,
         },
       ],
       blocks: [

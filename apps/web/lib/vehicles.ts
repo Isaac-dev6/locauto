@@ -17,6 +17,8 @@ export interface Vehicle {
   mileageKm: number | null;
   notes: string | null;
   retiredAt: string | null;
+  /** Photo principale ajoutée par l'agence, ou `null` : le dessin la remplace alors. */
+  coverPhotoId: string | null;
   createdAt: string;
   updatedAt: string;
 }

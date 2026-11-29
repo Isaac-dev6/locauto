@@ -21,6 +21,7 @@ import {
   type Transaction,
 } from "@locauto/db";
 import { DB } from "../database/database.module.js";
+import { coverPhotoId } from "../fleet/cover-photo.js";
 import type { AuthenticatedUser } from "../identity/identity.service.js";
 import type { TenantContext } from "../organizations/tenant.guard.js";
 import type {
@@ -86,6 +87,7 @@ const bookingColumns = {
     model: vehicles.model,
     category: vehicles.category,
     color: vehicles.color,
+    coverPhotoId: coverPhotoId(),
   },
   customer: {
     id: customers.id,
@@ -106,6 +108,7 @@ type JoinedBooking = {
     model: string;
     category: VehicleRow["category"];
     color: string | null;
+    coverPhotoId: string | null;
   };
   customer: {
     id: string;
@@ -213,6 +216,7 @@ export class BookingsService {
           category: vehicles.category,
           transmission: vehicles.transmission,
           seats: vehicles.seats,
+          coverPhotoId: coverPhotoId(),
         })
         .from(vehicles)
         .where(
@@ -349,6 +353,7 @@ export class BookingsService {
           model: vehicles.model,
           category: vehicles.category,
           color: vehicles.color,
+          coverPhotoId: coverPhotoId(),
         })
         .from(vehicles)
         .where(isNull(vehicles.retiredAt))

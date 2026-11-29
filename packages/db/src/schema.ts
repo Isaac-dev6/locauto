@@ -34,6 +34,13 @@ export const tstzrange = customType<{ data: string; driverData: string }>({
   },
 });
 
+/** Contenu binaire PostgreSQL `bytea`, manipulé en `Buffer`. */
+export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -176,6 +183,45 @@ export const vehicles = pgTable(
     check("vehicles_year_range", sql`${t.year} is null or ${t.year} between 1950 and 2100`),
     check("vehicles_mileage_positive", sql`${t.mileageKm} is null or ${t.mileageKm} >= 0`),
     check("vehicles_registration_format", sql`${t.registration} ~ '^[A-Z0-9]{2,12}$'`),
+  ],
+);
+
+/** Formats de photo acceptés (vérifiés aussi sur le contenu du fichier, côté API). */
+export const VEHICLE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+/** Taille maximale d'une photo : 3 Mo. Le navigateur réduit les photos avant l'envoi. */
+export const VEHICLE_PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+/** Nombre maximal de photos par véhicule. */
+export const VEHICLE_PHOTO_MAX_COUNT = 12;
+
+/**
+ * Photo d'un véhicule, stockée dans la base (ADR 0016). La photo de position 0 est la photo
+ * principale : elle remplace le dessin dans la flotte, l'accueil et le planning.
+ */
+export const vehiclePhotos = pgTable(
+  "vehicle_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    vehicleId: uuid("vehicle_id").notNull(),
+    contentType: text("content_type").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    data: bytea("data").notNull(),
+    position: smallint("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("vehicle_photos_vehicle_idx").on(t.vehicleId, t.position),
+    check(
+      "vehicle_photos_content_type",
+      sql`${t.contentType} in ('image/jpeg', 'image/png', 'image/webp')`,
+    ),
+    check(
+      "vehicle_photos_size",
+      sql`${t.byteSize} between 1 and ${sql.raw(String(VEHICLE_PHOTO_MAX_BYTES))} and octet_length(${t.data}) = ${t.byteSize}`,
+    ),
+    check("vehicle_photos_position_positive", sql`${t.position} >= 0`),
   ],
 );
 
