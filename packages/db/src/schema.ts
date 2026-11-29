@@ -12,11 +12,14 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   customType,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -104,6 +107,30 @@ export const memberships = pgTable(
 // Flotte (version minimale : le module Flotte complétera la fiche véhicule)
 // ---------------------------------------------------------------------------
 
+export const vehicleCategory = pgEnum("vehicle_category", [
+  "city",
+  "compact",
+  "sedan",
+  "suv",
+  "minivan",
+  "van",
+  "premium",
+]);
+export const vehicleFuel = pgEnum("vehicle_fuel", [
+  "petrol",
+  "diesel",
+  "hybrid",
+  "plugin_hybrid",
+  "electric",
+  "lpg",
+]);
+export const vehicleTransmission = pgEnum("vehicle_transmission", ["manual", "automatic"]);
+
+/**
+ * Véhicule d'une flotte. Un véhicule n'est jamais supprimé (il porte un historique de locations) :
+ * on le retire de la flotte (`retired_at`), et on peut l'y remettre.
+ * L'immatriculation est stockée normalisée (majuscules, sans espaces ni tirets).
+ */
 export const vehicles = pgTable(
   "vehicles",
   {
@@ -114,10 +141,26 @@ export const vehicles = pgTable(
     registration: text("registration").notNull(),
     make: text("make").notNull(),
     model: text("model").notNull(),
+    category: vehicleCategory("category").notNull().default("compact"),
+    fuel: vehicleFuel("fuel").notNull().default("petrol"),
+    transmission: vehicleTransmission("transmission").notNull().default("manual"),
+    seats: smallint("seats").notNull().default(5),
+    year: smallint("year"),
+    color: text("color"),
+    vin: text("vin"),
+    mileageKm: integer("mileage_km"),
+    notes: text("notes"),
+    retiredAt: timestamp("retired_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("vehicles_org_registration_unique").on(t.organizationId, t.registration)],
+  (t) => [
+    uniqueIndex("vehicles_org_registration_unique").on(t.organizationId, t.registration),
+    check("vehicles_seats_range", sql`${t.seats} between 1 and 9`),
+    check("vehicles_year_range", sql`${t.year} is null or ${t.year} between 1950 and 2100`),
+    check("vehicles_mileage_positive", sql`${t.mileageKm} is null or ${t.mileageKm} >= 0`),
+    check("vehicles_registration_format", sql`${t.registration} ~ '^[A-Z0-9]{2,12}$'`),
+  ],
 );
 
 // ---------------------------------------------------------------------------

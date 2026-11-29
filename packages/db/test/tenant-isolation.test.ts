@@ -18,7 +18,7 @@ describe("isolation entre loueurs (Row-Level Security)", () => {
     vehicleA = await withTenant(handle.db, orgA, async (tx) => {
       const [row] = await tx
         .insert(vehicles)
-        .values({ organizationId: orgA, registration: "AA-123-AA", make: "Peugeot", model: "208" })
+        .values({ organizationId: orgA, registration: "AA123AA", make: "Peugeot", model: "208" })
         .returning({ id: vehicles.id });
       return row!.id;
     });
@@ -70,7 +70,7 @@ describe("isolation entre loueurs (Row-Level Security)", () => {
       withTenant(handle.db, orgB, (tx) =>
         tx
           .insert(vehicles)
-          .values({ organizationId: orgA, registration: "BB-666-BB", make: "X", model: "Y" }),
+          .values({ organizationId: orgA, registration: "BB666BB", make: "X", model: "Y" }),
       ),
     ).rejects.toThrow();
   });

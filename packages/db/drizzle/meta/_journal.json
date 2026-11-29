@@ -29,6 +29,13 @@
       "when": 1795964451629,
       "tag": "0003_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795967456396,
+      "tag": "0004_fleet",
+      "breakpoints": true
     }
   ]
 }

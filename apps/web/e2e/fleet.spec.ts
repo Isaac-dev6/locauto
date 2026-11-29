@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test";
+import { ownerWithAgency } from "./flows";
+import { snap } from "./snap";
+
+const run = Date.now().toString(36);
+
+test("une gérante ajoute, modifie, retire puis remet en service un véhicule", async ({ page }) => {
+  await ownerWithAgency(page, `flotte-${run}@agence-e2e.fr`, "Location Bastille");
+
+  await page.goto("/pro");
+  await expect(page.getByText("Aucun véhicule pour l'instant.")).toBeVisible();
+  await page.getByRole("link", { name: "Flotte", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Flotte" })).toBeVisible();
+  await expect(page.getByText("Aucun véhicule en service")).toBeVisible();
+  await snap(page, "20-flotte-vide");
+
+  await page.getByRole("link", { name: "Ajouter un véhicule" }).first().click();
+  await expect(page.getByRole("heading", { name: "Ajouter un véhicule" })).toBeVisible();
+
+  // Erreurs de saisie avant tout appel au serveur.
+  await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
+  await expect(page.getByText("Indiquez l'immatriculation.")).toBeVisible();
+  await expect(page.getByText("Indiquez la marque.")).toBeVisible();
+
+  await page.getByLabel("Immatriculation").fill("ab 123 cd");
+  await page.getByLabel("Marque").fill("Renault");
+  await page.getByLabel("Modèle").fill("Clio");
+  await page.getByLabel("Catégorie").selectOption("city");
+  await page.getByLabel("Énergie").selectOption("hybrid");
+  await page.getByLabel("Boîte de vitesses").selectOption("automatic");
+  await page.getByLabel("Année (facultatif)").fill("2023");
+  await page.getByLabel("Kilométrage (facultatif)").fill("18 500");
+  // Erreur renvoyée par le serveur, affichée sous le bon champ.
+  await page.getByLabel("Numéro VIN (facultatif)").fill("TROPCOURT");
+  await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
+  await expect(page.getByText("Le numéro VIN contient 17 caractères")).toBeVisible();
+  await page.getByLabel("Numéro VIN (facultatif)").fill("");
+  await snap(page, "21-ajout-vehicule");
+  await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
+
+  await expect(page.getByRole("heading", { name: "Renault Clio" })).toBeVisible();
+  await expect(page.getByText("AB-123-CD")).toBeVisible();
+  await expect(page.getByText("En service", { exact: true })).toBeVisible();
+  await expect(page.getByText("18 500 km")).toBeVisible();
+  await expect(page.getByText("Hybride", { exact: true })).toBeVisible();
+  await snap(page, "22-fiche-vehicule");
+
+  // Une immatriculation déjà présente est refusée.
+  await page.goto("/pro/flotte/nouveau");
+  await page.getByLabel("Immatriculation").fill("AB-123-CD");
+  await page.getByLabel("Marque").fill("Peugeot");
+  await page.getByLabel("Modèle").fill("208");
+  await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
+  await expect(page.getByText("Immatriculation déjà présente dans la flotte.")).toBeVisible();
+  await page.getByLabel("Immatriculation").fill("GH-456-JK");
+  await page.getByRole("button", { name: "Ajouter le véhicule" }).click();
+  await expect(page.getByRole("heading", { name: "Peugeot 208" })).toBeVisible();
+
+  await page.getByRole("link", { name: "← Flotte" }).click();
+  const table = page.getByRole("table", { name: "Véhicules" });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await snap(page, "23-flotte");
+
+  // Modification.
+  await table.getByRole("link", { name: "AB-123-CD" }).click();
+  await expect(page.getByRole("heading", { name: "Renault Clio" })).toBeVisible();
+  await page.getByRole("button", { name: "Modifier" }).click();
+  await page.getByLabel("Kilométrage (facultatif)").fill("21000");
+  await page.getByLabel("Couleur (facultatif)").fill("Gris");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Modifications enregistrées.")).toBeVisible();
+  await expect(page.getByText("21 000 km")).toBeVisible();
+  await expect(page.getByText("Gris")).toBeVisible();
+
+  // Retrait avec confirmation, puis remise en service.
+  await page.getByRole("button", { name: "Retirer de la flotte" }).click();
+  await page.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(page.getByText("Le véhicule a été retiré de la flotte.")).toBeVisible();
+  await expect(page.getByText(/^Retiré le /)).toBeVisible();
+
+  await page.getByRole("link", { name: "← Flotte" }).click();
+  await expect(page.getByRole("table", { name: "Véhicules" }).getByRole("row")).toHaveCount(2);
+  await page.getByRole("tab", { name: "Retirés" }).click();
+  await expect(page.getByRole("table", { name: "Véhicules" }).getByText("AB-123-CD")).toBeVisible();
+  await page
+    .getByRole("table", { name: "Véhicules" })
+    .getByRole("link", { name: "AB-123-CD" })
+    .click();
+  await page.getByRole("button", { name: "Remettre en service" }).click();
+  await expect(page.getByText("Le véhicule est de nouveau en service.")).toBeVisible();
+});

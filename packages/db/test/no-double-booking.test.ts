@@ -16,7 +16,12 @@ describe("anti double réservation (contrainte d'exclusion)", () => {
     withTenant(handle.db, organizationId, async (tx) => {
       const [row] = await tx
         .insert(vehicles)
-        .values({ organizationId, registration, make: "Renault", model: "Clio" })
+        .values({
+          organizationId,
+          registration: registration.replaceAll("-", ""),
+          make: "Renault",
+          model: "Clio",
+        })
         .returning({ id: vehicles.id });
       return row!.id;
     });

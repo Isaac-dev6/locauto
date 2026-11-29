@@ -57,3 +57,8 @@ function pgErrorCode(error: unknown): string | undefined {
 export function isExclusionViolation(error: unknown): boolean {
   return pgErrorCode(error) === "23P01";
 }
+
+/** Vrai si l'erreur vient d'une contrainte d'unicité (ex. immatriculation déjà présente dans la flotte). */
+export function isUniqueViolation(error: unknown): boolean {
+  return pgErrorCode(error) === "23505";
+}
