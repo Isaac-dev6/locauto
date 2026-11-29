@@ -1,143 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import Link from "next/link";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { ROLE_LABELS, api } from "@/lib/api";
+import { ROLE_LABELS } from "@/lib/api";
+import { formatLongDay, todayIn } from "@/lib/dates";
 import { organizationTypeLabel } from "@/lib/organization-types";
 import { usePro } from "@/lib/pro-context";
-import type { Booking } from "@/lib/bookings";
-import type { Vehicle } from "@/lib/vehicles";
 
 /**
- * Accueil de l'espace pro. Volontairement sobre : seules les actions qui fonctionnent vraiment
- * sont cliquables ; les modules à venir sont listés comme tels, sans faux chiffres.
+ * Accueil « Aujourd'hui » de l'espace pro : les chiffres du jour, les départs et retours dans
+ * l'ordre de la journée, et ce qu'il y a à préparer. Tout est calculé à partir des données réelles.
  */
-
 export default function ProHomePage() {
   const { profile, current, can } = usePro();
-  const [fleetCount, setFleetCount] = useState<number | null>(null);
-  const canReadFleet = can("fleet.read");
-  const canReadBookings = can("bookings.read");
-  const [upcomingCount, setUpcomingCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!canReadBookings) return;
-    api<Booking[]>("/bookings?scope=upcoming")
-      .then((list) => setUpcomingCount(list.length))
-      .catch(() => setUpcomingCount(null));
-  }, [canReadBookings]);
-
-  useEffect(() => {
-    if (!canReadFleet) return;
-    api<Vehicle[]>("/fleet/vehicles")
-      .then((list) => setFleetCount(list.length))
-      .catch(() => setFleetCount(null));
-  }, [canReadFleet]);
-
   if (!current) return null;
   const { organization, role } = current;
+  const day = formatLongDay(todayIn(organization.timezone));
+
+  const shortcuts = [
+    can("bookings.manage") && { href: "/pro/reservations/nouvelle", label: "Nouvelle réservation" },
+    can("bookings.read") && { href: "/pro/planning", label: "Ouvrir le planning" },
+    can("fleet.manage") && { href: "/pro/flotte/nouveau", label: "Ajouter un véhicule" },
+    can("customers.read") && { href: "/pro/clients", label: "Rechercher un client" },
+    can("members.read") && { href: "/pro/equipe", label: "Gérer l'équipe" },
+  ].filter((s): s is { href: string; label: string } => Boolean(s));
+
+  const shortcutCard = shortcuts.length > 0 && (
+    <Card>
+      <CardHeader title="Raccourcis" />
+      <ul className="divide-y divide-line" aria-label="Raccourcis">
+        {shortcuts.map((s) => (
+          <li key={s.href}>
+            <Link
+              href={s.href}
+              className="flex items-center justify-between px-5 py-3 text-sm font-medium text-ink hover:bg-surface-muted/50 sm:px-6"
+            >
+              {s.label}
+              <span aria-hidden className="text-ink-subtle">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+
+  const agencyCard = (
+    <Card>
+      <CardHeader
+        title={organization.name}
+        description={organizationTypeLabel(organization.type)}
+        actions={<Badge tone="brand">{ROLE_LABELS[role]}</Badge>}
+      />
+      <CardBody>
+        <dl className="space-y-3 text-sm">
+          <div>
+            <dt className="text-ink-subtle">Raison sociale</dt>
+            <dd className="mt-0.5 text-ink">{organization.legalName ?? "Non renseignée"}</dd>
+          </div>
+          <div>
+            <dt className="text-ink-subtle">SIRET</dt>
+            <dd className="mt-0.5 text-ink tabular-nums">
+              {organization.siret ? formatSiret(organization.siret) : "Non renseigné"}
+            </dd>
+          </div>
+        </dl>
+      </CardBody>
+    </Card>
+  );
+  const aside = (
+    <>
+      {shortcutCard}
+      {agencyCard}
+    </>
+  );
 
   return (
     <>
       <PageHeader
         title={`Bonjour${profile.user.firstName ? ` ${profile.user.firstName}` : ""}`}
-        description="Voici l'état de votre agence aujourd'hui."
+        description={`${day.charAt(0).toUpperCase()}${day.slice(1)} · ${organization.name}`}
+        actions={
+          can("bookings.manage") ? (
+            <ButtonLink href="/pro/reservations/nouvelle">Nouvelle réservation</ButtonLink>
+          ) : undefined
+        }
       />
 
-      {canReadBookings && (
-        <div className="mb-10">
-          <Dashboard timeZone={organization.timezone} canSeeStats={can("stats.read")} />
-        </div>
+      {can("bookings.read") ? (
+        <Dashboard
+          timeZone={organization.timezone}
+          canSeeStats={can("stats.read")}
+          canManageFleet={can("fleet.manage")}
+          aside={aside}
+        />
+      ) : (
+        <div className="max-w-md space-y-6">{aside}</div>
       )}
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="md:col-span-2">
-          <CardHeader
-            title={organization.name}
-            description={organizationTypeLabel(organization.type)}
-            actions={<Badge tone="brand">{ROLE_LABELS[role]}</Badge>}
-          />
-          <CardBody>
-            <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-subtle">Raison sociale</dt>
-                <dd className="mt-0.5 text-ink">{organization.legalName ?? "Non renseignée"}</dd>
-              </div>
-              <div>
-                <dt className="text-ink-subtle">SIRET</dt>
-                <dd className="mt-0.5 text-ink tabular-nums">
-                  {organization.siret ? formatSiret(organization.siret) : "Non renseigné"}
-                </dd>
-              </div>
-            </dl>
-          </CardBody>
-        </Card>
-
-        {canReadBookings && (
-          <Card>
-            <CardHeader
-              title="Réservations"
-              description={
-                upcomingCount === null
-                  ? "Vos locations à venir et en cours."
-                  : upcomingCount === 0
-                    ? "Aucune réservation à venir."
-                    : `${upcomingCount} réservation${upcomingCount > 1 ? "s" : ""} à venir ou en cours.`
-              }
-            />
-            <CardBody className="flex flex-wrap gap-3">
-              {can("bookings.manage") && (
-                <ButtonLink href="/pro/reservations/nouvelle">Nouvelle réservation</ButtonLink>
-              )}
-              <ButtonLink href="/pro/reservations" variant="secondary">
-                Voir les réservations
-              </ButtonLink>
-              <ButtonLink href="/pro/planning" variant="secondary">
-                Planning
-              </ButtonLink>
-            </CardBody>
-          </Card>
-        )}
-
-        {canReadFleet && (
-          <Card>
-            <CardHeader
-              title="Flotte"
-              description={
-                fleetCount === null
-                  ? "Vos véhicules et leurs caractéristiques."
-                  : fleetCount === 0
-                    ? "Aucun véhicule pour l'instant."
-                    : `${fleetCount} véhicule${fleetCount > 1 ? "s" : ""} en service.`
-              }
-            />
-            <CardBody>
-              <ButtonLink href="/pro/flotte" variant="secondary">
-                Voir la flotte
-              </ButtonLink>
-            </CardBody>
-          </Card>
-        )}
-
-        {can("members.read") && (
-          <Card>
-            <CardHeader
-              title="Votre équipe"
-              description="Invitez vos collaborateurs et choisissez leurs droits."
-            />
-            <CardBody>
-              <ButtonLink href="/pro/equipe" variant="secondary">
-                Gérer l'équipe
-              </ButtonLink>
-            </CardBody>
-          </Card>
-        )}
-      </div>
     </>
   );
 }

@@ -56,6 +56,10 @@ test("planning : occupations visibles, réservation depuis un jour libre", async
   ).toBe(true);
 
   await page.goto("/pro");
+  // La réservation de demain apparaît dans « À faire ».
+  await expect(
+    page.getByRole("list", { name: "À faire" }).getByText("1 véhicule à préparer pour demain"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Planning", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Planning" })).toBeVisible();
   const grid = page.getByRole("grid", { name: "Planning des véhicules" });
@@ -98,10 +102,24 @@ test("planning : occupations visibles, réservation depuis un jour libre", async
   await page.goto("/pro/planning");
   const range = page.getByText(/\d+ .* \d{4}$/).first();
   const before = await range.textContent();
-  await page.getByRole("button", { name: "Semaine suivante →" }).click();
+  await expect(page.getByTestId("maintenant").first()).toBeVisible();
+  await page.getByRole("button", { name: "Semaine suivante" }).click();
   await expect(range).not.toHaveText(before!);
+  await expect(page.getByTestId("maintenant")).toHaveCount(0);
   await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(range).toHaveText(before!);
+
+  // Vue mois : le mois civil en cours, avec la réservation.
+  await page.getByRole("button", { name: "Mois", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Mois", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const month = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(
+    new Date(),
+  );
+  await expect(page.getByText(new RegExp(`^${month}$`, "i"))).toBeVisible();
+  await snap(page, "54-planning-mois");
 });
 
 test("tableau de bord : départs, retours et indicateurs réels", async ({ page }) => {
@@ -114,7 +132,7 @@ test("tableau de bord : départs, retours et indicateurs réels", async ({ page 
     data: { firstName: "Hugo", lastName: "Martin" },
   });
   await page.goto("/pro");
-  await expect(page.getByText("Aucun départ prévu aujourd'hui.")).toBeVisible();
+  await expect(page.getByText("Aucun départ ni retour prévu aujourd'hui")).toBeVisible();
   await expect(page.getByText("0 / 1")).toBeVisible();
 
   // Départ dans une minute (donc aujourd'hui, sauf dans la dernière minute avant minuit), retour dans 48 h.
@@ -132,10 +150,11 @@ test("tableau de bord : départs, retours et indicateurs réels", async ({ page 
   const reference = (await booking.json()).reference as string;
 
   await page.reload();
-  const departures = page.getByRole("list", { name: "Départs du jour" });
+  const departures = page.getByRole("list", { name: "Mouvements du jour" });
   await expect(departures.getByText("Hugo Martin")).toBeVisible();
   await expect(departures.getByText(new RegExp(reference))).toBeVisible();
-  await expect(page.getByText("Aucun retour prévu aujourd'hui.")).toBeVisible();
+  await expect(departures.getByText("Départ", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 départ et 0 retour, dans l'ordre de la journée")).toBeVisible();
   await expect(page.getByText(/1 réservation au départ ce mois-ci|0 réservation/)).toBeVisible();
   await snap(page, "51-tableau-de-bord");
   await departures.getByText("Hugo Martin").click();
