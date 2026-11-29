@@ -139,3 +139,15 @@ export const planningQuerySchema = z
     }
   });
 export type PlanningQuery = z.infer<typeof planningQuerySchema>;
+
+/** Une journée (ou un mois) de l'agence, bornes calculées côté écran dans son fuseau. */
+export const dashboardRangeSchema = z
+  .object({ from: instant("Début"), to: instant("Fin") })
+  .superRefine((v, ctx) => {
+    if (v.to <= v.from) {
+      ctx.addIssue({ code: "custom", path: ["to"], message: "La fin doit être après le début." });
+    } else if (v.to.getTime() - v.from.getTime() > 32 * 86_400_000) {
+      ctx.addIssue({ code: "custom", path: ["to"], message: "Période de 32 jours au plus." });
+    }
+  });
+export type DashboardRange = z.infer<typeof dashboardRangeSchema>;

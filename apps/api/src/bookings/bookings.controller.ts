@@ -23,6 +23,7 @@ import {
   cancelBookingSchema,
   createBlockSchema,
   createBookingSchema,
+  dashboardRangeSchema,
   listBlocksQuerySchema,
   listBookingsQuerySchema,
   planningQuerySchema,
@@ -32,6 +33,7 @@ import {
   type CancelBookingInput,
   type CreateBlockInput,
   type CreateBookingInput,
+  type DashboardRange,
   type ListBookingsQuery,
   type PlanningQuery,
   type UpdateBookingInput,
@@ -157,5 +159,29 @@ export class AvailabilityController {
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
     await this.bookings.removeBlock(tenant, user, id);
+  }
+}
+
+/** Tableau de bord : la journée (bookings.read) et les indicateurs du mois (stats.read). */
+@Controller("dashboard")
+export class DashboardController {
+  constructor(@Inject(BookingsService) private readonly bookings: BookingsService) {}
+
+  @Get("today")
+  @TenantRoute("bookings.read")
+  today(
+    @CurrentTenant() tenant: TenantContext,
+    @Query(new ZodValidationPipe(dashboardRangeSchema)) query: DashboardRange,
+  ) {
+    return this.bookings.today(tenant, query);
+  }
+
+  @Get("stats")
+  @TenantRoute("stats.read")
+  stats(
+    @CurrentTenant() tenant: TenantContext,
+    @Query(new ZodValidationPipe(dashboardRangeSchema)) query: DashboardRange,
+  ) {
+    return this.bookings.stats(tenant, query);
   }
 }
