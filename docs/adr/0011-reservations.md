@@ -33,9 +33,21 @@ L'agence saisit les locations prises au comptoir, par téléphone ou par e-mail.
 - L'écran affiche deux semaines, du lundi au dimanche, dans le fuseau de l'agence. Les occupations sont placées à l'heure près.
 - Un clic sur un jour libre ouvre une réservation préremplie avec ce véhicule et ce jour (9 h → lendemain 9 h). Le formulaire revérifie la disponibilité : le planning n'est qu'un raccourci, c'est toujours la contrainte d'exclusion qui tranche.
 
+## Tableau de bord (ajout du 29 novembre 2026)
+
+L'accueil de l'espace pro affiche uniquement des chiffres calculés à partir des données réelles :
+
+- **Journée** (`GET /dashboard/today`, `bookings.read`) :
+  - départs et retours du jour, dans le fuseau de l'agence ;
+  - nombre de véhicules en location à l'instant présent, rapporté à la flotte en service.
+- **Mois** (`GET /dashboard/stats`, `stats.read` : propriétaire, gestionnaire, comptable) :
+  - **montant réservé** : total des réservations confirmées dont le départ tombe dans le mois. C'est un montant convenu, **pas un encaissement**, et l'écran l'indique ;
+  - **taux d'occupation** : heures réservées des véhicules en service, rapportées aux heures de la flotte sur le mois. Les entretiens et indisponibilités ne comptent pas comme occupation ;
+  - les annulations sont exclues partout.
+
 ## Hors périmètre (étapes suivantes)
 
-- Tableau de bord.
+- Chiffre d'affaires encaissé (avec les paiements), comparaison avec le mois précédent, graphiques.
 - Glisser-déposer dans le planning pour déplacer une réservation.
 - Grille tarifaire et calcul automatique du prix : le prix est saisi à la main pour l'instant.
 - Temps tampon entre deux locations (nettoyage) : un retour et un départ à la même heure sont acceptés.

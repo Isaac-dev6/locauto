@@ -6,7 +6,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gt, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import {
   auditLogs,
   availabilityBlocks,
@@ -25,6 +25,7 @@ import type { AuthenticatedUser } from "../identity/identity.service.js";
 import type { TenantContext } from "../organizations/tenant.guard.js";
 import type {
   AvailableVehiclesQuery,
+  DashboardRange,
   BookingSettingsInput,
   CancelBookingInput,
   CreateBlockInput,
@@ -382,6 +383,90 @@ export class BookingsService {
               }
             : null,
         })),
+      };
+    });
+  }
+
+  // --- Tableau de bord --------------------------------------------------------
+
+  /** Départs et retours de la journée, et véhicules actuellement en location. */
+  today(tenant: TenantContext, range: DashboardRange) {
+    return withTenant(this.db, tenant.organizationId, async (tx) => {
+      const select = () =>
+        tx
+          .select(bookingColumns)
+          .from(bookings)
+          .innerJoin(vehicles, eq(vehicles.id, bookings.vehicleId))
+          .innerJoin(customers, eq(customers.id, bookings.customerId));
+      const confirmed = eq(bookings.status, "confirmed");
+      const departures = await select()
+        .where(and(confirmed, gte(bookings.startsAt, range.from), lt(bookings.startsAt, range.to)))
+        .orderBy(asc(bookings.startsAt));
+      const returns = await select()
+        .where(and(confirmed, gte(bookings.endsAt, range.from), lt(bookings.endsAt, range.to)))
+        .orderBy(asc(bookings.endsAt));
+      const [onRent] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(bookings)
+        .where(and(confirmed, lte(bookings.startsAt, sql`now()`), gt(bookings.endsAt, sql`now()`)));
+      const [fleet] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(vehicles)
+        .where(isNull(vehicles.retiredAt));
+      return {
+        departures: departures.map(toBooking),
+        returns: returns.map(toBooking),
+        onRentCount: onRent!.count,
+        fleetSize: fleet!.count,
+      };
+    });
+  }
+
+  /**
+   * Indicateurs d'une période (en pratique, le mois) :
+   * - montant réservé : total des réservations confirmées dont le départ tombe dans la période
+   *   (montant convenu, pas un encaissement) ;
+   * - taux d'occupation : heures réservées des véhicules en service, rapportées aux heures
+   *   disponibles de la flotte sur la période. Entretiens et indisponibilités ne comptent pas.
+   */
+  stats(tenant: TenantContext, range: DashboardRange) {
+    const r = period(range.from, range.to);
+    return withTenant(this.db, tenant.organizationId, async (tx) => {
+      const [money] = await tx
+        .select({
+          count: sql<number>`count(*)::int`,
+          revenueCents: sql<number>`coalesce(sum(${bookings.rentalPriceCents} + ${bookings.deliveryFeeCents}), 0)::int`,
+        })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.status, "confirmed"),
+            gte(bookings.startsAt, range.from),
+            lt(bookings.startsAt, range.to),
+          ),
+        );
+      const [fleet] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(vehicles)
+        .where(isNull(vehicles.retiredAt));
+      const [occupied] = await tx
+        .execute<{ seconds: string | null }>(
+          sql`
+        select coalesce(sum(extract(epoch from (upper(b.period * ${r}::tstzrange) - lower(b.period * ${r}::tstzrange)))), 0) as seconds
+        from ${availabilityBlocks} b
+        join ${vehicles} v on v.id = b.vehicle_id and v.retired_at is null
+        where b.active and b.kind = 'booking' and b.period && ${r}::tstzrange
+      `,
+        )
+        .then((res) => res.rows);
+      const capacitySeconds = (fleet!.count * (range.to.getTime() - range.from.getTime())) / 1000;
+      const occupiedSeconds = Number(occupied?.seconds ?? 0);
+      return {
+        bookingCount: money!.count,
+        revenueCents: money!.revenueCents,
+        fleetSize: fleet!.count,
+        /** Entre 0 et 1, ou null s'il n'y a aucun véhicule en service. */
+        occupancyRate: capacitySeconds > 0 ? Math.min(1, occupiedSeconds / capacitySeconds) : null,
       };
     });
   }

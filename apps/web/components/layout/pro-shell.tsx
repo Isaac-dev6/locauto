@@ -102,7 +102,7 @@ export function ProShell({ children }: { children: ReactNode }) {
     <ProContext.Provider value={value}>
       <div className="min-h-dvh">
         <ProHeader />
-        <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       </div>
     </ProContext.Provider>
   );
@@ -141,7 +141,7 @@ function ProHeader() {
 
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/pro" className="rounded-sm" aria-label="Locauto, espace pro">
           <Logo />
         </Link>
