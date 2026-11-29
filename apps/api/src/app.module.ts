@@ -1,18 +1,30 @@
-import { type DynamicModule, Module } from "@nestjs/common";
+import {
+  type DynamicModule,
+  type MiddlewareConsumer,
+  Module,
+  type NestModule,
+} from "@nestjs/common";
 import { ENV, type Env } from "./config/env.js";
+import { OriginCheckMiddleware } from "./common/origin.middleware.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { HealthController } from "./health/health.controller.js";
+import { IdentityModule } from "./identity/identity.module.js";
+import { MailModule } from "./mail/mail.module.js";
 
 @Module({})
-export class AppModule {
+export class AppModule implements NestModule {
   static forRoot(env: Env): DynamicModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DatabaseModule],
+      imports: [DatabaseModule, MailModule, IdentityModule],
       controllers: [HealthController],
       providers: [{ provide: ENV, useValue: env }],
       exports: [ENV],
     };
+  }
+
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(OriginCheckMiddleware).forRoutes("*");
   }
 }
