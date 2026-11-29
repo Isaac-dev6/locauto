@@ -127,6 +127,7 @@ function ProHeader() {
     ? [
         { href: "/pro", label: "Accueil" },
         ...(can("bookings.read") ? [{ href: "/pro/reservations", label: "Réservations" }] : []),
+        ...(can("bookings.read") ? [{ href: "/pro/planning", label: "Planning" }] : []),
         ...(can("fleet.read") ? [{ href: "/pro/flotte", label: "Flotte" }] : []),
         ...(can("customers.read") ? [{ href: "/pro/clients", label: "Clients" }] : []),
         ...(can("members.read") ? [{ href: "/pro/equipe", label: "Équipe" }] : []),

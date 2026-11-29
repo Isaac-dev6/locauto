@@ -17,7 +17,6 @@ import type { Vehicle } from "@/lib/vehicles";
  * sont cliquables ; les modules à venir sont listés comme tels, sans faux chiffres.
  */
 const UPCOMING = [
-  { title: "Planning", text: "La disponibilité de chaque véhicule, jour par jour." },
   { title: "Tableau de bord", text: "Taux d'occupation, chiffre d'affaires et départs du jour." },
 ];
 
@@ -93,6 +92,9 @@ export default function ProHomePage() {
               )}
               <ButtonLink href="/pro/reservations" variant="secondary">
                 Voir les réservations
+              </ButtonLink>
+              <ButtonLink href="/pro/planning" variant="secondary">
+                Planning
               </ButtonLink>
             </CardBody>
           </Card>

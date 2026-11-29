@@ -80,3 +80,56 @@ export function formatDuration(startIso: string, endIso: string): string {
   const h = rest > 0 ? `${rest} h` : "";
   return [d, h].filter(Boolean).join(" et ") || "moins d'une heure";
 }
+
+// --- Jours calendaires (« AAAA-MM-JJ »), pour le planning ---------------------------
+
+/** Date du jour dans le fuseau de l'agence. */
+export function todayIn(timeZone: string): string {
+  return isoToZoned(new Date().toISOString(), timeZone).slice(0, 10);
+}
+
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Lundi de la semaine du jour donné. */
+export function startOfWeek(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 = dimanche
+  return addDays(day, weekday === 0 ? -6 : 1 - weekday);
+}
+
+const dayFormat = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options });
+
+/** « lun. » et « 7 » pour l'en-tête d'une colonne. */
+export function dayHeader(day: string): { weekday: string; date: string; month: string } {
+  const d = new Date(`${day}T00:00:00Z`);
+  return {
+    weekday: dayFormat({ weekday: "short" }).format(d),
+    date: dayFormat({ day: "numeric" }).format(d),
+    month: dayFormat({ month: "short" }).format(d),
+  };
+}
+
+/** « lundi 7 décembre » */
+export function formatLongDay(day: string): string {
+  return dayFormat({ weekday: "long", day: "numeric", month: "long" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+}
+
+/** « 7 – 20 déc. 2026 » ou « 28 déc. 2026 – 10 janv. 2027 ». */
+export function formatDayRange(first: string, last: string): string {
+  const a = new Date(`${first}T00:00:00Z`);
+  const b = new Date(`${last}T00:00:00Z`);
+  const full = dayFormat({ day: "numeric", month: "short", year: "numeric" });
+  if (first.slice(0, 7) === last.slice(0, 7)) {
+    return `${dayFormat({ day: "numeric" }).format(a)} – ${full.format(b)}`;
+  }
+  if (first.slice(0, 4) === last.slice(0, 4)) {
+    return `${dayFormat({ day: "numeric", month: "short" }).format(a)} – ${full.format(b)}`;
+  }
+  return `${full.format(a)} – ${full.format(b)}`;
+}

@@ -121,3 +121,21 @@ export const bookingSettingsSchema = z
     message: "Proposez au moins un mode de remise.",
   });
 export type BookingSettingsInput = z.infer<typeof bookingSettingsSchema>;
+
+/** Le planning couvre au plus 62 jours, pour garder des réponses légères. */
+export const PLANNING_MAX_DAYS = 62;
+
+export const planningQuerySchema = z
+  .object({ from: instant("Début"), to: instant("Fin") })
+  .superRefine((v, ctx) => {
+    if (v.to <= v.from) {
+      ctx.addIssue({ code: "custom", path: ["to"], message: "La fin doit être après le début." });
+    } else if (v.to.getTime() - v.from.getTime() > PLANNING_MAX_DAYS * 86_400_000) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: `Le planning couvre au plus ${PLANNING_MAX_DAYS} jours.`,
+      });
+    }
+  });
+export type PlanningQuery = z.infer<typeof planningQuerySchema>;

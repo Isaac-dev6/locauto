@@ -27,9 +27,16 @@ L'agence saisit les locations prises au comptoir, par téléphone ou par e-mail.
   - `bookings.read` pour consulter (y compris le comptable) ;
   - `pricing.manage` pour les réglages (propriétaire, gestionnaire).
 
+## Planning (ajout du 29 novembre 2026)
+
+- `GET /bookings/planning?from&to` renvoie les véhicules en service et leurs occupations actives qui touchent la période. La période couvre au plus 62 jours.
+- L'écran affiche deux semaines, du lundi au dimanche, dans le fuseau de l'agence. Les occupations sont placées à l'heure près.
+- Un clic sur un jour libre ouvre une réservation préremplie avec ce véhicule et ce jour (9 h → lendemain 9 h). Le formulaire revérifie la disponibilité : le planning n'est qu'un raccourci, c'est toujours la contrainte d'exclusion qui tranche.
+
 ## Hors périmètre (étapes suivantes)
 
-- Planning visuel des véhicules (prochaine PR), puis tableau de bord.
+- Tableau de bord.
+- Glisser-déposer dans le planning pour déplacer une réservation.
 - Grille tarifaire et calcul automatique du prix : le prix est saisi à la main pour l'instant.
 - Temps tampon entre deux locations (nettoyage) : un retour et un départ à la même heure sont acceptés.
 - Caution, acompte, paiement en ligne (Stripe) et contrats : phases suivantes.

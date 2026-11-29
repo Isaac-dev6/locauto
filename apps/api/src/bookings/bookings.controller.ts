@@ -25,6 +25,7 @@ import {
   createBookingSchema,
   listBlocksQuerySchema,
   listBookingsQuerySchema,
+  planningQuerySchema,
   updateBookingSchema,
   type AvailableVehiclesQuery,
   type BookingSettingsInput,
@@ -32,6 +33,7 @@ import {
   type CreateBlockInput,
   type CreateBookingInput,
   type ListBookingsQuery,
+  type PlanningQuery,
   type UpdateBookingInput,
 } from "./schemas.js";
 
@@ -62,6 +64,15 @@ export class BookingsController {
     @Query(new ZodValidationPipe(availableVehiclesQuerySchema)) query: AvailableVehiclesQuery,
   ) {
     return this.bookings.availableVehicles(tenant, query);
+  }
+
+  @Get("planning")
+  @TenantRoute("bookings.read")
+  planning(
+    @CurrentTenant() tenant: TenantContext,
+    @Query(new ZodValidationPipe(planningQuerySchema)) query: PlanningQuery,
+  ) {
+    return this.bookings.planning(tenant, query);
   }
 
   @Get()

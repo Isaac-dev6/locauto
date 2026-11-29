@@ -82,3 +82,23 @@ export function enabledModes(settings: BookingSettings): HandoverMode[] {
     ...(settings.handoverSelfService ? (["self_service"] as const) : []),
   ];
 }
+
+export interface PlanningBlock {
+  id: string;
+  vehicleId: string;
+  kind: AvailabilityBlock["kind"];
+  note: string | null;
+  startsAt: string;
+  endsAt: string;
+  booking: {
+    id: string;
+    reference: string;
+    handoverMode: HandoverMode;
+    customerName: string;
+  } | null;
+}
+
+export interface Planning {
+  vehicles: Array<{ id: string; registration: string; make: string; model: string }>;
+  blocks: PlanningBlock[];
+}

@@ -53,6 +53,8 @@ function NewBooking() {
               settings={settings}
               timeZone={current.organization.timezone}
               initialCustomerId={params.get("client") ?? undefined}
+              initialVehicleId={params.get("vehicule") ?? undefined}
+              initialDay={params.get("depart") ?? undefined}
               submitLabel="Enregistrer la réservation"
               onCancel={() => router.push("/pro/reservations")}
               onSubmit={async (payload) => {
