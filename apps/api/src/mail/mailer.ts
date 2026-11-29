@@ -1,3 +1,4 @@
+import { appendFile } from "node:fs/promises";
 import { Logger } from "@nestjs/common";
 
 export interface MailMessage {
@@ -21,10 +22,19 @@ export class ConsoleMailer implements Mailer {
   private readonly logger = new Logger("ConsoleMailer");
   readonly sent: MailMessage[] = [];
 
-  constructor(private readonly log = true) {}
+  constructor(
+    private readonly log = true,
+    private readonly outboxFile?: string,
+  ) {}
 
   async send(message: MailMessage): Promise<void> {
     this.sent.push(message);
+    if (this.outboxFile) {
+      await appendFile(
+        this.outboxFile,
+        `${JSON.stringify({ ...message, at: new Date().toISOString() })}\n`,
+      );
+    }
     if (this.log) {
       this.logger.log(
         `[E-MAIL NON ENVOYÉ — mode développement] à ${message.to} : ${message.subject}\n${message.text}`,

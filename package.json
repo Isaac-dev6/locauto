@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @locauto/db generate",
-    "db:migrate": "pnpm --filter @locauto/db migrate"
+    "db:migrate": "pnpm --filter @locauto/db migrate",
+    "test:e2e": "pnpm --filter @locauto/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

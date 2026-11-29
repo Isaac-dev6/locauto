@@ -2,7 +2,7 @@
 
 Plateforme française de location automobile : un logiciel de gestion (SaaS) pour les loueurs professionnels, puis une marketplace de réservation pour les clients. « Locauto » est un nom de code provisoire.
 
-État actuel : Phase 1 en cours. Socle technique et authentification côté API (inscription, vérification d’e-mail, connexion, mot de passe oublié, sessions). Pas encore d’écrans : l’interface arrive avec le design system.
+État actuel : Phase 1 en cours. Authentification, organisations, rôles et invitations (API), et premiers écrans : inscription, connexion, confirmation d’e-mail, mot de passe oublié, création d’agence, équipe et invitations. Les modules métier (flotte, clients, réservations, planning) arrivent ensuite.
 
 ## Démarrer en local
 
@@ -19,6 +19,10 @@ pnpm test                # tests (base locauto_test)
 
 Puis, dans deux terminaux : `pnpm --filter @locauto/api dev` (API sur http://localhost:4000/health) et `pnpm --filter @locauto/web dev` (site sur http://localhost:3000).
 
+En local, aucun e-mail n’est envoyé : les liens (confirmation, invitation, mot de passe) s’affichent dans le terminal de l’API, précédés de « E-MAIL NON ENVOYÉ ».
+
+Tests dans un vrai navigateur : `pnpm test:e2e` (après `pnpm build`, API et site arrêtés : les tests les démarrent eux-mêmes sur les ports 4000 et 3000).
+
 ## Organisation du dépôt
 
 | Dossier       | Contenu                                                                                 |
@@ -32,3 +36,4 @@ Puis, dans deux terminaux : `pnpm --filter @locauto/api dev` (API sur http://loc
 
 - [Dossier de conception (Phase 0)](docs/conception.md)
 - [Décisions d'architecture](docs/adr/)
+- [Design system et écrans](docs/adr/0007-design-system-et-ecrans.md)
