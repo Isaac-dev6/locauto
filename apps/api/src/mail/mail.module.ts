@@ -14,7 +14,7 @@ import { BrevoMailer, ConsoleMailer, MAILER, type Mailer } from "./mailer.js";
               email: env.MAIL_FROM_EMAIL,
               name: env.MAIL_FROM_NAME,
             })
-          : new ConsoleMailer(env.NODE_ENV !== "test"),
+          : new ConsoleMailer(env.NODE_ENV !== "test", env.MAIL_OUTBOX_FILE),
     },
   ],
   exports: [MAILER],

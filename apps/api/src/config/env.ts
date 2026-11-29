@@ -11,6 +11,8 @@ const envSchema = z
     /** `console` n'envoie rien : les e-mails sont seulement écrits dans les journaux (développement et tests). */
     MAIL_PROVIDER: z.enum(["console", "brevo"]).default("console"),
     BREVO_API_KEY: z.string().min(1).optional(),
+    /** Mode console uniquement : écrit aussi chaque e-mail dans ce fichier (une ligne JSON), pour les tests de bout en bout. */
+    MAIL_OUTBOX_FILE: z.string().min(1).optional(),
     MAIL_FROM_EMAIL: z.email().default("no-reply@locauto.local"),
     MAIL_FROM_NAME: z.string().min(1).default("Locauto"),
   })

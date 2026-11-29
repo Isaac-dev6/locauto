@@ -42,3 +42,37 @@ jobs:
         run: pnpm build
       - name: Tests
         run: pnpm test
+
+  e2e:
+    name: Parcours navigateur (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://locauto:locauto@localhost:5432/locauto_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Préparer la base (rôle non superutilisateur)
+        run: psql postgres://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 -f infra/postgres/init.sql
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Installer Chromium
+        run: pnpm --filter @locauto/web exec playwright install --with-deps chromium
+      - name: Tests de bout en bout
+        run: pnpm test:e2e

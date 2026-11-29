@@ -16,8 +16,9 @@ https://claude.ai/artifact/2F1XgHaoNCyda6AcXyFvuX
 
 1. Socle technique (ce dépôt, première pull request).
 2. Authentification et organisations.
-3. Flotte.
-4. Clients (CRM).
-5. Disponibilités et réservations manuelles.
-6. Calendrier.
-7. Tableau de bord, puis admin minimal.
+3. Design system et premiers écrans (inscription, connexion, agence, équipe).
+4. Flotte.
+5. Clients (CRM).
+6. Disponibilités et réservations manuelles.
+7. Calendrier.
+8. Tableau de bord, puis admin minimal.
