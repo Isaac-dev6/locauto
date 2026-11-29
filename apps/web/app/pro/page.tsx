@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { Dashboard } from "@/components/dashboard/dashboard";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -16,9 +17,6 @@ import type { Vehicle } from "@/lib/vehicles";
  * Accueil de l'espace pro. Volontairement sobre : seules les actions qui fonctionnent vraiment
  * sont cliquables ; les modules à venir sont listés comme tels, sans faux chiffres.
  */
-const UPCOMING = [
-  { title: "Tableau de bord", text: "Taux d'occupation, chiffre d'affaires et départs du jour." },
-];
 
 export default function ProHomePage() {
   const { profile, current, can } = usePro();
@@ -48,8 +46,14 @@ export default function ProHomePage() {
     <>
       <PageHeader
         title={`Bonjour${profile.user.firstName ? ` ${profile.user.firstName}` : ""}`}
-        description="Voici l'état de votre espace Locauto."
+        description="Voici l'état de votre agence aujourd'hui."
       />
+
+      {canReadBookings && (
+        <div className="mb-10">
+          <Dashboard timeZone={organization.timezone} canSeeStats={can("stats.read")} />
+        </div>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="md:col-span-2">
@@ -134,26 +138,6 @@ export default function ProHomePage() {
           </Card>
         )}
       </div>
-
-      <section className="mt-10" aria-labelledby="upcoming">
-        <h2 id="upcoming" className="text-sm font-medium text-ink-muted">
-          En préparation
-        </h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {UPCOMING.map((m) => (
-            <li
-              key={m.title}
-              className="rounded-lg border border-dashed border-line-strong px-5 py-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-medium text-ink">{m.title}</span>
-                <Badge>Bientôt</Badge>
-              </div>
-              <p className="mt-1 text-sm text-ink-muted">{m.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

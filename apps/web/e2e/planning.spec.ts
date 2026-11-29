@@ -89,3 +89,41 @@ test("planning : occupations visibles, réservation depuis un jour libre", async
   await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(range).toHaveText(before!);
 });
+
+test("tableau de bord : départs, retours et indicateurs réels", async ({ page }) => {
+  await ownerWithAgency(page, `tdb-${run}@agence-e2e.fr`, "Location Part-Dieu");
+  const api = page.request;
+  const vehicle = await api.post("/api/fleet/vehicles", {
+    data: { registration: "AB-123-CD", make: "Peugeot", model: "208" },
+  });
+  const customer = await api.post("/api/customers", {
+    data: { firstName: "Hugo", lastName: "Martin" },
+  });
+  await page.goto("/pro");
+  await expect(page.getByText("Aucun départ prévu aujourd'hui.")).toBeVisible();
+  await expect(page.getByText("0 / 1")).toBeVisible();
+
+  // Départ dans une minute (donc aujourd'hui, sauf dans la dernière minute avant minuit), retour dans 48 h.
+  const startsAt = new Date(Date.now() + 60_000);
+  const booking = await api.post("/api/bookings", {
+    data: {
+      vehicleId: (await vehicle.json()).id,
+      customerId: (await customer.json()).id,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 48 * 3_600_000).toISOString(),
+      rentalPriceCents: 12000,
+    },
+  });
+  expect(booking.ok()).toBe(true);
+  const reference = (await booking.json()).reference as string;
+
+  await page.reload();
+  const departures = page.getByRole("list", { name: "Départs du jour" });
+  await expect(departures.getByText("Hugo Martin")).toBeVisible();
+  await expect(departures.getByText(new RegExp(reference))).toBeVisible();
+  await expect(page.getByText("Aucun retour prévu aujourd'hui.")).toBeVisible();
+  await expect(page.getByText(/1 réservation au départ ce mois-ci|0 réservation/)).toBeVisible();
+  await snap(page, "51-tableau-de-bord");
+  await departures.getByText("Hugo Martin").click();
+  await expect(page.getByRole("heading", { name: `Réservation ${reference}` })).toBeVisible();
+});
