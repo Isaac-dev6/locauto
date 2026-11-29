@@ -126,6 +126,7 @@ function ProHeader() {
   const nav = current
     ? [
         { href: "/pro", label: "Accueil" },
+        ...(can("fleet.read") ? [{ href: "/pro/flotte", label: "Flotte" }] : []),
         ...(can("members.read") ? [{ href: "/pro/equipe", label: "Équipe" }] : []),
       ]
     : [];
@@ -151,10 +152,10 @@ function ProHeader() {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
+              aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm transition-colors",
-                pathname === item.href
+                isCurrent(pathname, item.href)
                   ? "bg-surface-muted font-medium text-ink"
                   : "text-ink-muted hover:text-ink",
               )}
@@ -185,10 +186,12 @@ function ProHeader() {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
+              aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm",
-                pathname === item.href ? "bg-surface-muted font-medium text-ink" : "text-ink-muted",
+                isCurrent(pathname, item.href)
+                  ? "bg-surface-muted font-medium text-ink"
+                  : "text-ink-muted",
               )}
             >
               {item.label}
@@ -232,4 +235,8 @@ function OrganizationSwitcher() {
       ))}
     </select>
   );
+}
+
+function isCurrent(pathname: string, href: string): boolean {
+  return href === "/pro" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }

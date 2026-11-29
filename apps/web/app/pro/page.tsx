@@ -1,19 +1,21 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { ROLE_LABELS } from "@/lib/api";
+import { ROLE_LABELS, api } from "@/lib/api";
 import { organizationTypeLabel } from "@/lib/organization-types";
 import { usePro } from "@/lib/pro-context";
+import type { Vehicle } from "@/lib/vehicles";
 
 /**
  * Accueil de l'espace pro. Volontairement sobre : seules les actions qui fonctionnent vraiment
  * sont cliquables ; les modules à venir sont listés comme tels, sans faux chiffres.
  */
 const UPCOMING = [
-  { title: "Flotte", text: "Vos véhicules, leurs documents et leur état." },
   { title: "Clients", text: "Fiches clients, permis et historique de location." },
   {
     title: "Réservations",
@@ -24,6 +26,16 @@ const UPCOMING = [
 
 export default function ProHomePage() {
   const { profile, current, can } = usePro();
+  const [fleetCount, setFleetCount] = useState<number | null>(null);
+  const canReadFleet = can("fleet.read");
+
+  useEffect(() => {
+    if (!canReadFleet) return;
+    api<Vehicle[]>("/fleet/vehicles")
+      .then((list) => setFleetCount(list.length))
+      .catch(() => setFleetCount(null));
+  }, [canReadFleet]);
+
   if (!current) return null;
   const { organization, role } = current;
 
@@ -34,8 +46,8 @@ export default function ProHomePage() {
         description="Voici l'état de votre espace Locauto."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="md:col-span-2">
           <CardHeader
             title={organization.name}
             description={organizationTypeLabel(organization.type)}
@@ -56,6 +68,26 @@ export default function ProHomePage() {
             </dl>
           </CardBody>
         </Card>
+
+        {canReadFleet && (
+          <Card>
+            <CardHeader
+              title="Flotte"
+              description={
+                fleetCount === null
+                  ? "Vos véhicules et leurs caractéristiques."
+                  : fleetCount === 0
+                    ? "Aucun véhicule pour l'instant."
+                    : `${fleetCount} véhicule${fleetCount > 1 ? "s" : ""} en service.`
+              }
+            />
+            <CardBody>
+              <ButtonLink href="/pro/flotte" variant="secondary">
+                Voir la flotte
+              </ButtonLink>
+            </CardBody>
+          </Card>
+        )}
 
         {can("members.read") && (
           <Card>

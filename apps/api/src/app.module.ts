@@ -10,6 +10,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { HealthController } from "./health/health.controller.js";
 import { IdentityModule } from "./identity/identity.module.js";
 import { MailModule } from "./mail/mail.module.js";
+import { FleetModule } from "./fleet/fleet.module.js";
 import { OrganizationsModule } from "./organizations/organizations.module.js";
 
 @Module({})
@@ -18,7 +19,7 @@ export class AppModule implements NestModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DatabaseModule, MailModule, IdentityModule, OrganizationsModule],
+      imports: [DatabaseModule, MailModule, IdentityModule, OrganizationsModule, FleetModule],
       controllers: [HealthController],
       providers: [{ provide: ENV, useValue: env }],
       exports: [ENV],
