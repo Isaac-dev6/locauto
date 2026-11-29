@@ -2,7 +2,7 @@
 
 Plateforme française de location automobile : un logiciel de gestion (SaaS) pour les loueurs professionnels, puis une marketplace de réservation pour les clients. « Locauto » est un nom de code provisoire.
 
-État actuel : Phase 1 en cours. Authentification, organisations, rôles et invitations, premiers écrans (inscription, connexion, création d’agence, équipe), modules Flotte, Clients, Réservations (avec disponibilités et modes de remise), Planning et tableau de bord. Reste l’admin minimal avant les agences pilotes.
+État actuel : Phase 1 en cours. Authentification, organisations, rôles et invitations, premiers écrans (inscription, connexion, création d’agence, équipe), modules Flotte, Clients, Réservations (avec disponibilités et modes de remise), Planning, tableau de bord et administration de la plateforme (suivi et suspension des agences). Phase 1 terminée : restent la double authentification et la purge RGPD avant les agences pilotes.
 
 ## Démarrer en local
 
@@ -14,6 +14,7 @@ cp .env.example .env
 pnpm install
 pnpm build
 pnpm db:migrate          # crée les tables
+pnpm admin grant <email> # plus tard, une fois inscrit : accès à /admin
 pnpm test                # tests (base locauto_test)
 ```
 

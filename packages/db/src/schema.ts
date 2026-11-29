@@ -63,6 +63,10 @@ export const organizations = pgTable("organizations", {
   legalName: text("legal_name"),
   siret: text("siret"),
   timezone: text("timezone").notNull().default("Europe/Paris"),
+  /** Suspendue par l'équipe Locauto : plus aucun membre n'accède à l'espace pro (voir docs/adr/0012-administration.md). */
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  /** Motif interne de la suspension, visible de l'équipe Locauto seulement. */
+  suspensionReason: text("suspension_reason"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -103,6 +107,17 @@ export const memberships = pgTable(
     index("memberships_user_idx").on(t.userId),
   ],
 );
+
+/**
+ * Membres de l'équipe Locauto ayant accès au back-office d'administration.
+ * Table globale (pas d'organisation) : on n'y entre qu'en ligne de commande (`pnpm admin grant`).
+ */
+export const platformAdmins = pgTable("platform_admins", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+});
 
 // ---------------------------------------------------------------------------
 // Flotte (version minimale : le module Flotte complétera la fiche véhicule)

@@ -14,6 +14,7 @@ import {
   loginAttempts,
   memberships,
   organizations,
+  platformAdmins,
   sessions,
   users,
   type DbHandle,
@@ -291,12 +292,17 @@ export class IdentityService {
         organizationId: organizations.id,
         name: organizations.name,
         role: memberships.role,
+        suspended: sql<boolean>`${organizations.suspendedAt} is not null`,
       })
       .from(memberships)
       .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
       .where(eq(memberships.userId, userId))
       .orderBy(organizations.name);
-    return { user, memberships: orgs };
+    const [admin] = await this.db
+      .select({ userId: platformAdmins.userId })
+      .from(platformAdmins)
+      .where(eq(platformAdmins.userId, userId));
+    return { user, memberships: orgs, isPlatformAdmin: Boolean(admin) };
   }
 
   // -------------------------------------------------------------------------

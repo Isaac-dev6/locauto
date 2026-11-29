@@ -5,6 +5,7 @@ import {
   type NestModule,
 } from "@nestjs/common";
 import { ENV, type Env } from "./config/env.js";
+import { AdminModule } from "./admin/admin.module.js";
 import { OriginCheckMiddleware } from "./common/origin.middleware.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { HealthController } from "./health/health.controller.js";
@@ -29,6 +30,7 @@ export class AppModule implements NestModule {
         FleetModule,
         CustomersModule,
         BookingsModule,
+        AdminModule,
       ],
       controllers: [HealthController],
       providers: [{ provide: ENV, useValue: env }],

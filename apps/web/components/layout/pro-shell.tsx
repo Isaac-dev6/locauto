@@ -15,6 +15,8 @@ const CREATE_PATH = "/pro/creer-agence";
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
+  /** L'organisation active a été suspendue par l'équipe Locauto. */
+  | { status: "suspended"; profile: Profile; message: string }
   | { status: "ready"; profile: Profile; current: CurrentOrganization | null };
 
 /** Charge la session et l'organisation active, et protège toutes les pages `/pro`. */
@@ -42,6 +44,9 @@ export function ProShell({ children }: { children: ReactNode }) {
           const first = profile.memberships[0]!;
           await api("/organizations/switch", { body: { organizationId: first.organizationId } });
           current = await api<CurrentOrganization>("/organizations/current");
+        } else if (error instanceof ApiError && error.code === "ORGANIZATION_SUSPENDED") {
+          setState({ status: "suspended", profile, message: error.message });
+          return;
         } else {
           throw error;
         }
@@ -87,6 +92,10 @@ export function ProShell({ children }: { children: ReactNode }) {
         </Button>
       </div>
     );
+  }
+
+  if (state.status === "suspended") {
+    return <SuspendedScreen profile={state.profile} message={state.message} reload={load} />;
   }
 
   if (!value || (needsOrganization && pathname !== CREATE_PATH)) {
@@ -169,6 +178,14 @@ function ProHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          {profile.isPlatformAdmin && (
+            <Link
+              href="/admin"
+              className="rounded-md px-3 py-1.5 text-sm text-ink-muted hover:text-ink"
+            >
+              Administration
+            </Link>
+          )}
           <span
             className="hidden size-8 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand sm:flex"
             title={profile.user.email}
@@ -204,6 +221,69 @@ function ProHeader() {
         </nav>
       )}
     </header>
+  );
+}
+
+/** Écran affiché quand l'organisation active est suspendue : on peut changer d'organisation ou se déconnecter. */
+function SuspendedScreen({
+  profile,
+  message,
+  reload,
+}: {
+  profile: Profile;
+  message: string;
+  reload: () => Promise<void>;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const others = profile.memberships.filter((m) => !m.suspended);
+  return (
+    <div className="mx-auto max-w-md px-6 py-24">
+      <Logo />
+      <h1 className="mt-8 text-xl font-semibold text-ink">Accès suspendu</h1>
+      <Alert tone="error" className="mt-4">
+        {message}
+      </Alert>
+      <div className="mt-6 flex flex-wrap gap-3">
+        {others.map((m) => (
+          <Button
+            key={m.organizationId}
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await api("/organizations/switch", { body: { organizationId: m.organizationId } });
+                await reload();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Passer à {m.name}
+          </Button>
+        ))}
+        {profile.isPlatformAdmin && (
+          <Link href="/admin" className="self-center text-sm text-ink underline">
+            Administration
+          </Link>
+        )}
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api("/auth/logout", { method: "POST" });
+            } finally {
+              router.replace("/connexion");
+            }
+          }}
+        >
+          Se déconnecter
+        </Button>
+      </div>
+    </div>
   );
 }
 

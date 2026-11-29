@@ -22,4 +22,4 @@ https://claude.ai/artifact/2F1XgHaoNCyda6AcXyFvuX
 5. Clients (CRM).
 6. Disponibilités et réservations manuelles (véhicule précis, code unique, trois modes de remise, frais de livraison : ADR 0011).
 7. Calendrier.
-8. Tableau de bord, puis admin minimal.
+8. Tableau de bord, puis admin minimal (suivi des agences et suspension, sans accès aux données de leurs clients : ADR 0012).

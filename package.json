@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @locauto/db generate",
     "db:migrate": "pnpm --filter @locauto/db migrate",
+    "admin": "pnpm --filter @locauto/db admin",
     "test:e2e": "pnpm --filter @locauto/web test:e2e"
   },
   "devDependencies": {
