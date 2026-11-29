@@ -120,8 +120,28 @@ test("accueil « Aujourd'hui » : frise de la journée, mouvements et à faire",
   ).toHaveCount(5);
   await snap(page, "10-accueil-aujourdhui");
 
+  // Flotte en galerie : état, bande des 14 jours et prochaine échéance de chaque voiture.
+  await page.goto("/pro/flotte");
+  const cards = page.getByRole("list", { name: "Véhicules" });
+  await expect(cards.getByRole("listitem")).toHaveCount(6);
+  await expect(cards.getByText("Entretien", { exact: true })).toBeVisible();
+  await expect(cards.getByText(/j occupés? sur 14/).first()).toBeVisible();
+  await snap(page, "26-flotte-galerie");
+
+  // Planning : pastilles avec initiales, détail au survol.
+  await page.goto("/pro/planning");
+  const booking = page.getByRole("link", { name: /Inès Moreau, Livraison à domicile/ });
+  await booking.hover();
+  const tip = page.getByRole("tooltip");
+  await expect(tip.getByText("Toyota Yaris")).toBeVisible();
+  await expect(tip.getByText("Livraison à domicile")).toBeVisible();
+  await snap(page, "55-planning-survol");
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
+  await page.goto("/pro");
   await expect(page.getByText("5 mouvements")).toBeVisible();
   await snap(page, "11-accueil-mobile");
+  await page.goto("/pro/flotte");
+  await expect(cards.getByRole("listitem")).toHaveCount(6);
+  await snap(page, "27-flotte-galerie-mobile");
 });

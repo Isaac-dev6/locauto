@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { VehicleThumb } from "@/components/fleet/vehicle-silhouette";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -42,6 +42,7 @@ export default function PlanningPage() {
   const [error, setError] = useState<string | null>(null);
   const now = useNow();
   const scroller = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
 
   const length = view === "weeks" ? 14 : daysInMonth(first);
   const days = useMemo(() => Array.from({ length }, (_, i) => addDays(first, i)), [first, length]);
@@ -223,12 +224,14 @@ export default function PlanningPage() {
                     timeZone={timeZone}
                     canBook={canBook}
                     blocks={planning.blocks.filter((b) => b.vehicleId === vehicle.id)}
+                    onHover={setHover}
                   />
                 ))}
               </div>
             </div>
           </Card>
           <Legend />
+          {hover && <BlockDetail hover={hover} timeZone={timeZone} />}
         </>
       ) : null}
     </>
@@ -245,7 +248,9 @@ function VehicleRow({
   timeZone,
   canBook,
   blocks,
+  onHover,
 }: {
+  onHover: (hover: Hover | null) => void;
   vehicle: Planning["vehicles"][number];
   days: string[];
   today: string;
@@ -330,18 +335,24 @@ function VehicleRow({
           const ongoing = Date.parse(b.startsAt) <= now && now < Date.parse(b.endsAt);
           const left = Math.max(0, (Date.parse(b.startsAt) - start) / span);
           const right = Math.min(1, (Date.parse(b.endsAt) - start) / span);
-          const title = `${b.booking ? `${b.booking.reference} · ${b.booking.customerName}` : BLOCK_LABELS[b.kind]}${b.note ? ` · ${b.note}` : ""}\n${formatDateTime(b.startsAt, timeZone)} → ${formatDateTime(b.endsAt, timeZone)}`;
           const style = {
             left: `calc(${left * 100}% + 2px)`,
             width: `calc(${(right - left) * 100}% - 4px)`,
           };
           const cls =
-            "absolute top-2 bottom-2 z-10 flex min-w-0 items-center overflow-hidden rounded-md px-2 text-xs leading-tight";
+            "absolute top-2.5 bottom-2.5 z-10 flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] px-1.5 text-xs leading-tight";
+          const hoverProps = {
+            onMouseEnter: (e: MouseEvent<HTMLElement>) =>
+              onHover({ block: b, vehicle: label, rect: e.currentTarget.getBoundingClientRect() }),
+            onMouseLeave: () => onHover(null),
+            onFocus: (e: FocusEvent<HTMLElement>) =>
+              onHover({ block: b, vehicle: label, rect: e.currentTarget.getBoundingClientRect() }),
+            onBlur: () => onHover(null),
+          };
           return b.booking ? (
             <Link
               key={b.id}
               href={`/pro/reservations/${b.booking.id}`}
-              title={title}
               aria-label={`Réservation ${b.booking.reference}, ${b.booking.customerName}, ${HANDOVER_LABELS[b.booking.handoverMode]}, du ${formatDateTime(b.startsAt, timeZone)} au ${formatDateTime(b.endsAt, timeZone)}${ongoing ? ", en cours" : ""}`}
               className={cn(
                 cls,
@@ -349,23 +360,31 @@ function VehicleRow({
                 ongoing && "ring-2 ring-brand/35 ring-offset-2 ring-offset-surface",
               )}
               style={style}
+              {...hoverProps}
             >
+              <span
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/20 text-[10px] font-bold"
+                aria-hidden
+              >
+                {initials(b.booking.customerName)}
+              </span>
               <span className="truncate">
                 <span className="font-semibold">{b.booking.customerName}</span>{" "}
-                <span className="opacity-80">{b.booking.reference}</span>
+                <span className="opacity-75">{b.booking.reference}</span>
               </span>
             </Link>
           ) : (
             <span
               key={b.id}
-              title={title}
+              tabIndex={0}
               aria-label={`${BLOCK_LABELS[b.kind]}${b.note ? ` (${b.note})` : ""}, du ${formatDateTime(b.startsAt, timeZone)} au ${formatDateTime(b.endsAt, timeZone)}`}
-              className={cn(cls, "border border-line-strong text-ink-muted")}
+              className={cn(cls, "border border-warning/35 px-2.5 font-semibold text-warning")}
               style={{
                 ...style,
                 backgroundImage:
-                  "repeating-linear-gradient(135deg, var(--surface-muted) 0 6px, var(--surface) 6px 12px)",
+                  "repeating-linear-gradient(135deg, var(--warning-soft) 0 6px, var(--surface) 6px 12px)",
               }}
+              {...hoverProps}
             >
               <span className="truncate">{b.note ?? BLOCK_LABELS[b.kind]}</span>
             </span>
@@ -384,10 +403,10 @@ function Legend() {
       </li>
       <li className="flex items-center gap-2">
         <span
-          className="h-3 w-5 rounded-sm border border-line-strong"
+          className="h-3 w-5 rounded-sm border border-warning/35"
           style={{
             backgroundImage:
-              "repeating-linear-gradient(135deg, var(--surface-muted) 0 3px, var(--surface) 3px 6px)",
+              "repeating-linear-gradient(135deg, var(--warning-soft) 0 3px, var(--surface) 3px 6px)",
           }}
           aria-hidden
         />
@@ -416,4 +435,57 @@ function useNow(): number {
     return () => clearInterval(id);
   }, []);
   return now;
+}
+
+interface Hover {
+  block: PlanningBlock;
+  vehicle: string;
+  rect: DOMRect;
+}
+
+/** « LD » pour « Léa Durand ». */
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Détail d'une occupation au survol ou au focus clavier, affiché sous la pastille. */
+function BlockDetail({ hover, timeZone }: { hover: Hover; timeZone: string }) {
+  const { block: b, vehicle, rect } = hover;
+  const width = 272;
+  const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+  const below = rect.bottom + 8 + 180 < window.innerHeight;
+  return (
+    <div
+      role="tooltip"
+      className="pointer-events-none fixed z-50 grid gap-2 rounded-[14px] border border-line bg-surface p-3.5 text-[13px] shadow-pop"
+      style={{
+        width,
+        left,
+        ...(below ? { top: rect.bottom + 8 } : { bottom: window.innerHeight - rect.top + 8 }),
+      }}
+    >
+      <p className="font-semibold text-ink">
+        {b.booking
+          ? `${b.booking.customerName} · ${b.booking.reference}`
+          : (b.note ?? BLOCK_LABELS[b.kind])}
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-ink-muted">Véhicule</dt>
+        <dd className="text-right font-medium text-ink">{vehicle}</dd>
+        <dt className="text-ink-muted">{b.booking ? "Départ" : "Début"}</dt>
+        <dd className="text-right font-medium text-ink">{formatDateTime(b.startsAt, timeZone)}</dd>
+        <dt className="text-ink-muted">{b.booking ? "Retour" : "Fin"}</dt>
+        <dd className="text-right font-medium text-ink">{formatDateTime(b.endsAt, timeZone)}</dd>
+        <dt className="text-ink-muted">{b.booking ? "Remise" : "Type"}</dt>
+        <dd className="text-right font-medium text-ink">
+          {b.booking ? HANDOVER_LABELS[b.booking.handoverMode] : BLOCK_LABELS[b.kind]}
+        </dd>
+      </dl>
+    </div>
+  );
 }
