@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+ * Jetons de design provisoires. La direction artistique (nom, couleur de marque,
+ * typographie) sera définie dans un chantier dédié avant les premiers écrans.
+ */
+@theme {
+  --color-ink: #0f1115;
+  --color-ink-muted: #5b6170;
+  --color-surface: #ffffff;
+  --color-line: #e6e8ec;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ink: #f2f3f5;
+    --color-ink-muted: #a0a6b2;
+    --color-surface: #0f1115;
+    --color-line: #262a33;
+  }
+}
