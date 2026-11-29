@@ -8,6 +8,7 @@ https://claude.ai/artifact/2F1XgHaoNCyda6AcXyFvuX
 - Lancement réservé aux **loueurs professionnels**. Les particuliers viendront après validation du marché et d'un partenariat assurantiel.
 - MVP = Phase 1 : authentification, organisations et rôles, flotte, clients, réservations manuelles, calendrier, tableau de bord, admin minimal. Sans paiement en ligne ni marketplace.
 - Monorepo TypeScript : Next.js (web), NestJS (API, monolithe modulaire), PostgreSQL (Drizzle).
+- Espace pro et back-office sur le **web** ; marketplace clients en **application mobile** iOS/Android (React Native + Expo, Phase 3), branchée sur la même API ([ADR 0008](adr/0008-application-mobile-clients.md)).
 - Isolation des loueurs par Row-Level Security PostgreSQL, anti double réservation par contrainte d'exclusion.
 - Tâches de fond dans PostgreSQL (pg-boss) plutôt que Redis au départ ; hébergement géré en Union européenne.
 - Paiements : Stripe Connect (Phase 2). Signature : Yousign (Phase 2).
