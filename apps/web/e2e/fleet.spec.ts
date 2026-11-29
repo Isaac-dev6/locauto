@@ -58,10 +58,27 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await expect(page.getByRole("heading", { name: "Peugeot 208" })).toBeVisible();
 
   await page.getByRole("link", { name: "← Flotte" }).click();
+  // Vue en cartes par défaut : silhouette, état du jour et prochaine échéance réels.
+  const cards = page.getByRole("list", { name: "Véhicules" });
+  await expect(cards.getByRole("listitem")).toHaveCount(2);
+  await expect(cards.getByRole("img", { name: "Silhouette citadine" })).toBeVisible();
+  await expect(cards.getByText("Disponible")).toHaveCount(2);
+  await expect(cards.getByText("Aucune réservation")).toHaveCount(2);
+  await expect(page.getByText("2 véhicules en service · 2 disponibles maintenant")).toBeVisible();
+  await snap(page, "23-flotte");
+
+  // Recherche par immatriculation, tirets ou non.
+  await page.getByLabel("Rechercher un véhicule").fill("gh456");
+  await expect(cards.getByRole("listitem")).toHaveCount(1);
+  await expect(cards.getByText("Peugeot 208")).toBeVisible();
+  await page.getByLabel("Rechercher un véhicule").fill("");
+
+  // Vue en liste.
+  await page.getByRole("button", { name: "Liste" }).click();
   const table = page.getByRole("table", { name: "Véhicules" });
   await expect(table.getByRole("row")).toHaveCount(3);
-  await expect(table.getByRole("img", { name: "Silhouette citadine" })).toBeVisible();
-  await snap(page, "23-flotte");
+  await snap(page, "23b-flotte-liste");
+  await page.getByRole("button", { name: "Cartes" }).click();
 
   // Sur téléphone : onglets en bas et menu complet.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -77,7 +94,7 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // Modification.
-  await table.getByRole("link", { name: "AB-123-CD" }).click();
+  await cards.getByRole("link", { name: /AB-123-CD/ }).click();
   await expect(page.getByRole("heading", { name: "Renault Clio" })).toBeVisible();
   await page.getByRole("button", { name: "Modifier" }).click();
   await page.getByLabel("Kilométrage (facultatif)").fill("21000");
@@ -94,13 +111,10 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await expect(page.getByText(/^Retiré le /)).toBeVisible();
 
   await page.getByRole("link", { name: "← Flotte" }).click();
-  await expect(page.getByRole("table", { name: "Véhicules" }).getByRole("row")).toHaveCount(2);
+  await expect(cards.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("tab", { name: "Retirés" }).click();
-  await expect(page.getByRole("table", { name: "Véhicules" }).getByText("AB-123-CD")).toBeVisible();
-  await page
-    .getByRole("table", { name: "Véhicules" })
-    .getByRole("link", { name: "AB-123-CD" })
-    .click();
+  await expect(cards.getByText("Retiré", { exact: true })).toBeVisible();
+  await cards.getByRole("link", { name: /AB-123-CD/ }).click();
   await page.getByRole("button", { name: "Remettre en service" }).click();
   await expect(page.getByText("Le véhicule est de nouveau en service.")).toBeVisible();
 });

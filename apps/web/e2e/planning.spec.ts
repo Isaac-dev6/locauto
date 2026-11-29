@@ -80,6 +80,20 @@ test("planning : occupations visibles, réservation depuis un jour libre", async
   await expect(page.getByLabel("Véhicule libre sur la période")).toHaveValue(ids[1]!);
   await expect(page.getByLabel("Départ")).toHaveValue(/T09:00$/);
 
+  // La flotte affiche les échéances réelles de chaque véhicule.
+  await page.goto("/pro/flotte");
+  const cards = page.getByRole("list", { name: "Véhicules" });
+  const clio = cards.getByRole("listitem").filter({ hasText: "Renault Clio" });
+  await expect(clio.getByText("Prochain départ")).toBeVisible();
+  const captur = cards.getByRole("listitem").filter({ hasText: "Renault Captur" });
+  await expect(captur.getByText("Prochaine immobilisation")).toBeVisible();
+  await snap(page, "52-flotte-echeances");
+
+  // La fiche montre les 30 prochains jours.
+  await clio.getByRole("link").click();
+  await expect(page.getByText("3 jours réservés sur 30")).toBeVisible();
+  await snap(page, "53-fiche-vehicule-occupation");
+
   // Navigation entre semaines.
   await page.goto("/pro/planning");
   const range = page.getByText(/\d+ .* \d{4}$/).first();

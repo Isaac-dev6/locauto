@@ -21,3 +21,10 @@ La flotte est la base de tout le reste (disponibilités, réservations, contrats
 - Indisponibilités (entretien, réparation) : via `availability_blocks`, avec le module Disponibilités.
 - Tarifs : module Tarification séparé (`pricing.manage`).
 - Import en masse (CSV) : utile pour une agence pilote avec beaucoup de véhicules ; à faire si le besoin se confirme.
+
+## Mise à jour du 29 novembre 2026 : flotte en cartes
+
+- La flotte s'affiche par défaut en cartes (silhouette, état du jour, prochaine échéance), avec une vue liste équivalente au tableau d'origine.
+- L'état du jour (disponible, en location, entretien, indisponible) et la prochaine échéance sont **calculés côté écran** à partir du planning réel des 60 prochains jours (`lib/fleet-status.ts`, testé). Aucun nouveau stockage : l'état ne peut pas diverger des occupations de `availability_blocks`.
+- Sans le droit de lire les réservations, les cartes s'affichent sans état ni échéance.
+- La fiche véhicule montre un grand visuel, les caractéristiques en tuiles et les 30 prochains jours en frise.
