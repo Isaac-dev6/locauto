@@ -2,7 +2,7 @@
 
 Plateforme française de location automobile : un logiciel de gestion (SaaS) pour les loueurs professionnels, puis une marketplace de réservation pour les clients. « Locauto » est un nom de code provisoire.
 
-État actuel : Phase 1 en cours. Authentification, organisations, rôles et invitations, premiers écrans (inscription, connexion, création d’agence, équipe) modules Flotte et Clients. Les réservations et le planning arrivent ensuite.
+État actuel : Phase 1 en cours. Authentification, organisations, rôles et invitations, premiers écrans (inscription, connexion, création d’agence, équipe), modules Flotte, Clients et Réservations (avec disponibilités et modes de remise). Le planning et le tableau de bord arrivent ensuite.
 
 ## Démarrer en local
 

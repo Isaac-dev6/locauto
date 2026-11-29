@@ -20,6 +20,6 @@ https://claude.ai/artifact/2F1XgHaoNCyda6AcXyFvuX
 3. Design system et premiers écrans (inscription, connexion, agence, équipe).
 4. Flotte.
 5. Clients (CRM).
-6. Disponibilités et réservations manuelles.
+6. Disponibilités et réservations manuelles (véhicule précis, code unique, trois modes de remise, frais de livraison : ADR 0011).
 7. Calendrier.
 8. Tableau de bord, puis admin minimal.

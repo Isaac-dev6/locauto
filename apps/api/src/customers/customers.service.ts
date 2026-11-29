@@ -1,6 +1,13 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { and, asc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
-import { auditLogs, customers, withTenant, type DbHandle, type Transaction } from "@locauto/db";
+import {
+  auditLogs,
+  bookings,
+  customers,
+  withTenant,
+  type DbHandle,
+  type Transaction,
+} from "@locauto/db";
 import { DB } from "../database/database.module.js";
 import type { AuthenticatedUser } from "../identity/identity.service.js";
 import type { TenantContext } from "../organizations/tenant.guard.js";
@@ -106,15 +113,60 @@ export class CustomersService {
   }
 
   /**
-   * Effacement définitif (droit à l'effacement, RGPD). Tant qu'il n'existe pas de réservations,
-   * rien d'autre ne référence un client ; le module Réservations remplacera cela par une
-   * anonymisation quand un historique comptable devra être conservé.
+   * Droit à l'effacement (RGPD). Un client sans réservation est supprimé. Un client qui a des
+   * réservations est anonymisé : ses réservations restent (historique et obligations comptables),
+   * mais plus rien ne permet de l'identifier, y compris les adresses de livraison.
+   * Les notes libres des réservations sont aussi effacées, car elles peuvent contenir des données personnelles.
    */
-  remove(tenant: TenantContext, actor: AuthenticatedUser, id: string) {
+  remove(
+    tenant: TenantContext,
+    actor: AuthenticatedUser,
+    id: string,
+  ): Promise<{ outcome: "deleted" | "anonymized" }> {
     return withTenant(this.db, tenant.organizationId, async (tx) => {
       await this.find(tx, id, true);
-      await tx.delete(customers).where(eq(customers.id, id));
-      await this.audit(tx, tenant, actor, "customer.delete", id, null);
+      const [booking] = await tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(eq(bookings.customerId, id))
+        .limit(1);
+      if (!booking) {
+        await tx.delete(customers).where(eq(customers.id, id));
+        await this.audit(tx, tenant, actor, "customer.delete", id, null);
+        return { outcome: "deleted" as const };
+      }
+      await tx
+        .update(customers)
+        .set({
+          firstName: "Client",
+          lastName: "anonymisé",
+          companyName: null,
+          email: null,
+          phone: null,
+          birthDate: null,
+          addressLine: null,
+          postalCode: null,
+          city: null,
+          country: "FR",
+          licenseNumber: null,
+          licenseIssuedOn: null,
+          licenseCountry: null,
+          notes: null,
+          archivedAt: sql`coalesce(${customers.archivedAt}, now())`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(customers.id, id));
+      await tx
+        .update(bookings)
+        .set({
+          notes: null,
+          cancellationReason: null,
+          deliveryAddress: sql`case when ${bookings.deliveryAddress} is null then null else 'Adresse effacée' end`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(bookings.customerId, id));
+      await this.audit(tx, tenant, actor, "customer.anonymize", id, null);
+      return { outcome: "anonymized" as const };
     });
   }
 

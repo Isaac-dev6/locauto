@@ -2,14 +2,16 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { BookingList } from "@/components/bookings/booking-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { CustomerForm } from "@/components/customers/customer-form";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
 import { api, errorMessage } from "@/lib/api";
+import type { Booking } from "@/lib/bookings";
 import {
   ageFrom,
   customerName,
@@ -25,8 +27,10 @@ const NONE = "Non renseigné";
 export default function CustomerPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { can } = usePro();
+  const { can, current } = usePro();
   const canManage = can("customers.manage");
+  const canReadBookings = can("bookings.read");
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -43,6 +47,13 @@ export default function CustomerPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!canReadBookings) return;
+    api<Booking[]>(`/bookings?scope=all&customerId=${id}`)
+      .then(setBookings)
+      .catch(() => setBookings(null));
+  }, [id, canReadBookings]);
 
   if (error) {
     return (
@@ -172,6 +183,36 @@ export default function CustomerPage() {
             </Card>
           )}
 
+          {canReadBookings && (
+            <section className="space-y-3" aria-labelledby="customer-bookings">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="customer-bookings" className="text-base font-semibold text-ink">
+                  Réservations
+                </h2>
+                {can("bookings.manage") && !archived && (
+                  <ButtonLink
+                    href={`/pro/reservations/nouvelle?client=${customer.id}`}
+                    variant="secondary"
+                    size="sm"
+                  >
+                    Nouvelle réservation
+                  </ButtonLink>
+                )}
+              </div>
+              {bookings === null ? (
+                <p className="text-sm text-ink-muted">Chargement…</p>
+              ) : bookings.length === 0 ? (
+                <p className="text-sm text-ink-muted">Aucune réservation pour ce client.</p>
+              ) : (
+                <BookingList
+                  bookings={bookings}
+                  timeZone={current?.organization.timezone ?? "Europe/Paris"}
+                  label="Réservations du client"
+                />
+              )}
+            </section>
+          )}
+
           {canManage && (
             <DangerZone
               archived={archived}
@@ -188,8 +229,18 @@ export default function CustomerPage() {
                 );
               }}
               onDelete={async () => {
-                await api(`/customers/${customer.id}`, { method: "DELETE" });
-                router.replace("/pro/clients");
+                const { outcome } = await api<{ outcome: "deleted" | "anonymized" }>(
+                  `/customers/${customer.id}`,
+                  { method: "DELETE" },
+                );
+                if (outcome === "deleted") {
+                  router.replace("/pro/clients");
+                  return;
+                }
+                await load();
+                setNotice(
+                  "Données effacées. Le client avait des réservations : elles sont conservées, mais plus rien ne permet de l'identifier.",
+                );
               }}
             />
           )}
@@ -237,7 +288,7 @@ function DangerZone({
     <Card>
       <CardHeader
         title="Archiver ou effacer"
-        description="Archiver masque le client de la liste sans rien perdre. Effacer supprime définitivement ses données, par exemple à sa demande (RGPD)."
+        description="Archiver masque le client de la liste sans rien perdre. Effacer supprime définitivement ses données, par exemple à sa demande (RGPD) ; s'il a des réservations, elles sont conservées et le client est anonymisé."
       />
       <CardBody className="flex flex-wrap items-center gap-3">
         {error && (

@@ -236,10 +236,109 @@ export const availabilityBlocks = pgTable(
     kind: availabilityBlockKind("kind").notNull(),
     period: tstzrange("period").notNull(),
     active: boolean("active").notNull().default(true),
+    /** Réservation à l'origine du blocage (obligatoire si `kind = 'booking'`, interdit sinon). */
+    bookingId: uuid("booking_id"),
     note: text("note"),
     createdAt: createdAt(),
   },
-  (t) => [index("availability_blocks_vehicle_idx").on(t.vehicleId)],
+  (t) => [
+    index("availability_blocks_vehicle_idx").on(t.vehicleId),
+    uniqueIndex("availability_blocks_booking_unique").on(t.bookingId),
+    check(
+      "availability_blocks_booking_kind",
+      sql`(${t.kind} = 'booking') = (${t.bookingId} is not null)`,
+    ),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Réservations — voir docs/adr/0011-reservations.md
+// ---------------------------------------------------------------------------
+
+export const bookingStatus = pgEnum("booking_status", ["confirmed", "cancelled"]);
+
+/** Manière dont le client récupère le véhicule. Chaque agence choisit les modes qu'elle propose. */
+export const handoverMode = pgEnum("handover_mode", ["agency", "delivery", "self_service"]);
+
+/**
+ * Réservation d'un véhicule précis par un client, sur une plage [départ, retour).
+ * L'occupation du véhicule est portée par un `availability_blocks` lié : c'est la contrainte
+ * d'exclusion de cette table qui interdit deux réservations qui se chevauchent.
+ * Le code (`reference`) est unique sur toute la plateforme et sert à reconnaître la réservation.
+ */
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    reference: text("reference").notNull(),
+    vehicleId: uuid("vehicle_id").notNull(),
+    customerId: uuid("customer_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    status: bookingStatus("status").notNull().default("confirmed"),
+    handoverMode: handoverMode("handover_mode").notNull().default("agency"),
+    deliveryAddress: text("delivery_address"),
+    /** Prix de la location convenu avec le client, en centimes TTC. */
+    rentalPriceCents: integer("rental_price_cents").notNull(),
+    /** Frais de livraison facturés au client, en centimes TTC (0 hors livraison). */
+    deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
+    notes: text("notes"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancellationReason: text("cancellation_reason"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("bookings_reference_unique").on(t.reference),
+    index("bookings_org_starts_idx").on(t.organizationId, t.startsAt),
+    index("bookings_vehicle_idx").on(t.vehicleId),
+    index("bookings_customer_idx").on(t.customerId),
+    check("bookings_period_valid", sql`${t.endsAt} > ${t.startsAt}`),
+    check("bookings_reference_format", sql`${t.reference} ~ '^[A-Z0-9]{4}-[A-Z0-9]{4}$'`),
+    check("bookings_rental_price_positive", sql`${t.rentalPriceCents} >= 0`),
+    check("bookings_delivery_fee_positive", sql`${t.deliveryFeeCents} >= 0`),
+    check(
+      "bookings_delivery_address",
+      sql`(${t.handoverMode} = 'delivery') = (${t.deliveryAddress} is not null)`,
+    ),
+    check(
+      "bookings_delivery_fee_only_for_delivery",
+      sql`${t.handoverMode} = 'delivery' or ${t.deliveryFeeCents} = 0`,
+    ),
+    check(
+      "bookings_cancelled_consistent",
+      sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * Réglages de réservation d'une agence : modes de remise proposés et frais de livraison par défaut.
+ * Une ligne au plus par organisation ; en son absence, les valeurs par défaut s'appliquent.
+ */
+export const bookingSettings = pgTable(
+  "booking_settings",
+  {
+    organizationId: uuid("organization_id")
+      .primaryKey()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    handoverAgency: boolean("handover_agency").notNull().default(true),
+    handoverDelivery: boolean("handover_delivery").notNull().default(false),
+    handoverSelfService: boolean("handover_self_service").notNull().default(false),
+    deliveryFeeCents: integer("delivery_fee_cents").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("booking_settings_delivery_fee_positive", sql`${t.deliveryFeeCents} >= 0`),
+    check(
+      "booking_settings_one_mode",
+      sql`${t.handoverAgency} or ${t.handoverDelivery} or ${t.handoverSelfService}`,
+    ),
+  ],
 );
 
 // ---------------------------------------------------------------------------

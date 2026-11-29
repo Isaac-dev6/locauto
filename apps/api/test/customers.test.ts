@@ -182,7 +182,9 @@ describe("clients", () => {
       .set("Cookie", ownerA)
       .send({ firstName: "À", lastName: "Effacer" })
       .expect(201);
-    await http().delete(`/customers/${created.body.id}`).set("Cookie", ownerA).expect(204);
+    const removed = await http().delete(`/customers/${created.body.id}`).set("Cookie", ownerA);
+    expect(removed.status).toBe(200);
+    expect(removed.body).toEqual({ outcome: "deleted" });
     await http().get(`/customers/${created.body.id}`).set("Cookie", ownerA).expect(404);
   });
 
