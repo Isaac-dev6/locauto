@@ -133,3 +133,27 @@ export function formatDayRange(first: string, last: string): string {
   }
   return `${full.format(a)} – ${full.format(b)}`;
 }
+
+/** Premier jour du mois du jour donné. */
+export function startOfMonth(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** Premier jour du mois décalé de `n` mois. */
+export function addMonths(day: string, n: number): string {
+  const d = new Date(`${startOfMonth(day)}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Nombre de jours du mois du jour donné. */
+export function daysInMonth(day: string): number {
+  const d = new Date(`${addMonths(day, 1)}T00:00:00Z`);
+  d.setUTCDate(0);
+  return d.getUTCDate();
+}
+
+/** « décembre 2026 » */
+export function formatMonth(day: string): string {
+  return dayFormat({ month: "long", year: "numeric" }).format(new Date(`${day}T00:00:00Z`));
+}

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { VehicleSilhouette } from "@/components/fleet/vehicle-silhouette";
-import { useEffect, useMemo, useState } from "react";
+import { VehicleThumb } from "@/components/fleet/vehicle-silhouette";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -12,10 +12,14 @@ import { BLOCK_LABELS, HANDOVER_LABELS, type Planning, type PlanningBlock } from
 import { cn } from "@/lib/cn";
 import {
   addDays,
+  addMonths,
   dayHeader,
+  daysInMonth,
   formatDateTime,
   formatDayRange,
   formatLongDay,
+  formatMonth,
+  startOfMonth,
   startOfWeek,
   todayIn,
   zonedToIso,
@@ -23,20 +27,39 @@ import {
 import { usePro } from "@/lib/pro-context";
 import { formatRegistration } from "@/lib/vehicles";
 
-/** Nombre de jours affichés : deux semaines, du lundi au dimanche. */
-const DAYS = 14;
+/** Deux semaines du lundi au dimanche, ou le mois civil. */
+type View = "weeks" | "month";
+
+const VIEW_LABELS: Record<View, string> = { weeks: "2 semaines", month: "Mois" };
 
 export default function PlanningPage() {
   const { can, current } = usePro();
   const timeZone = current?.organization.timezone ?? "Europe/Paris";
   const today = todayIn(timeZone);
+  const [view, setView] = useState<View>("weeks");
   const [first, setFirst] = useState(() => startOfWeek(today));
   const [planning, setPlanning] = useState<Planning | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const now = useNow();
+  const scroller = useRef<HTMLDivElement>(null);
 
-  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDays(first, i)), [first]);
+  const length = view === "weeks" ? 14 : daysInMonth(first);
+  const days = useMemo(() => Array.from({ length }, (_, i) => addDays(first, i)), [first, length]);
   const from = zonedToIso(`${first}T00:00`, timeZone)!;
-  const to = zonedToIso(`${addDays(first, DAYS)}T00:00`, timeZone)!;
+  const to = zonedToIso(`${addDays(first, length)}T00:00`, timeZone)!;
+  const home = view === "weeks" ? startOfWeek(today) : startOfMonth(today);
+  const shift = (n: number) =>
+    setFirst(view === "weeks" ? addDays(first, 7 * n) : addMonths(first, n));
+  const changeView = (next: View) => {
+    setView(next);
+    // On garde la période en cours de consultation : le mois du premier jour affiché, ou la
+    // semaine du 1er du mois (celle du jour même si c'est le mois en cours).
+    setFirst(
+      next === "month"
+        ? startOfMonth(first)
+        : startOfWeek(first === startOfMonth(today) ? today : first),
+    );
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +76,14 @@ export default function PlanningPage() {
       cancelled = true;
     };
   }, [from, to]);
+
+  // En vue mois, on fait défiler la grille jusqu'à aujourd'hui (sinon caché à droite sur petit écran).
+  useEffect(() => {
+    const box = scroller.current;
+    const cell = box?.querySelector<HTMLElement>("[data-today]");
+    if (!box) return;
+    box.scrollLeft = cell ? Math.max(0, cell.offsetLeft - box.clientWidth / 2) : 0;
+  }, [planning, view]);
 
   if (!can("bookings.read")) {
     return <Alert tone="error">Votre rôle ne permet pas de consulter le planning.</Alert>;
@@ -72,23 +103,53 @@ export default function PlanningPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-base font-medium text-ink" aria-live="polite">
-          {formatDayRange(days[0]!, days[DAYS - 1]!)}
+        <p className="text-base font-semibold text-ink first-letter:uppercase" aria-live="polite">
+          {view === "month" ? formatMonth(first) : formatDayRange(days[0]!, days[length - 1]!)}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setFirst(addDays(first, -7))}>
-            ← Semaine précédente
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="flex rounded-full bg-surface-muted p-0.5"
+            role="group"
+            aria-label="Période affichée"
+          >
+            {(Object.keys(VIEW_LABELS) as View[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => view !== v && changeView(v)}
+                className={cn(
+                  "h-8 rounded-full px-3.5 text-sm font-medium transition-colors",
+                  view === v ? "bg-brand text-on-brand" : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {VIEW_LABELS[v]}
+              </button>
+            ))}
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => shift(-1)}
+            aria-label={view === "weeks" ? "Semaine précédente" : "Mois précédent"}
+          >
+            ←
           </Button>
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setFirst(startOfWeek(today))}
-            disabled={first === startOfWeek(today)}
+            onClick={() => setFirst(home)}
+            disabled={first === home}
           >
             Aujourd'hui
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setFirst(addDays(first, 7))}>
-            Semaine suivante →
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => shift(1)}
+            aria-label={view === "weeks" ? "Semaine suivante" : "Mois suivant"}
+          >
+            →
           </Button>
         </div>
       </div>
@@ -107,11 +168,11 @@ export default function PlanningPage() {
       ) : planning ? (
         <>
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" ref={scroller}>
               <div
-                className="grid min-w-[60rem]"
+                className={cn("grid", view === "weeks" ? "min-w-[60rem]" : "min-w-[80rem]")}
                 style={{
-                  gridTemplateColumns: `clamp(9rem, 30vw, 14rem) repeat(${DAYS}, minmax(3.25rem, 1fr))`,
+                  gridTemplateColumns: `clamp(9rem, 30vw, 14rem) repeat(${length}, minmax(${view === "weeks" ? "3.25rem" : "2.25rem"}, 1fr))`,
                 }}
                 role="grid"
                 aria-label="Planning des véhicules"
@@ -128,6 +189,7 @@ export default function PlanningPage() {
                       key={day}
                       role="columnheader"
                       aria-label={formatLongDay(day)}
+                      data-today={day === today ? "" : undefined}
                       className={cn(
                         "border-b border-l border-line px-1 py-2 text-center text-xs",
                         weekend && "bg-surface-muted/60",
@@ -155,6 +217,7 @@ export default function PlanningPage() {
                     vehicle={vehicle}
                     days={days}
                     today={today}
+                    now={now}
                     from={from}
                     to={to}
                     timeZone={timeZone}
@@ -176,6 +239,7 @@ function VehicleRow({
   vehicle,
   days,
   today,
+  now,
   from,
   to,
   timeZone,
@@ -185,6 +249,7 @@ function VehicleRow({
   vehicle: Planning["vehicles"][number];
   days: string[];
   today: string;
+  now: number;
   from: string;
   to: string;
   timeZone: string;
@@ -194,6 +259,7 @@ function VehicleRow({
   const start = Date.parse(from);
   const span = Date.parse(to) - start;
   const label = `${vehicle.make} ${vehicle.model}`;
+  const nowAt = (now - start) / span;
 
   return (
     <>
@@ -201,10 +267,10 @@ function VehicleRow({
         role="rowheader"
         className="sticky left-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-surface px-3 py-2"
       >
-        <VehicleSilhouette
+        <VehicleThumb
           category={vehicle.category}
           color={vehicle.color}
-          className="hidden w-14 shrink-0 sm:block"
+          className="hidden w-[4.5rem] shrink-0 sm:block"
         />
         <span className="flex min-w-0 flex-col">
           <Link
@@ -249,8 +315,19 @@ function VehicleRow({
           })}
         </div>
 
+        {/* Trait « maintenant », à la minute près. */}
+        {nowAt >= 0 && nowAt < 1 && (
+          <span
+            className="pointer-events-none absolute inset-y-0 z-[15] w-0.5 -translate-x-1/2 bg-brand"
+            style={{ left: `${nowAt * 100}%` }}
+            data-testid="maintenant"
+            aria-hidden
+          />
+        )}
+
         {/* Occupations, positionnées à l'heure près. */}
         {blocks.map((b) => {
+          const ongoing = Date.parse(b.startsAt) <= now && now < Date.parse(b.endsAt);
           const left = Math.max(0, (Date.parse(b.startsAt) - start) / span);
           const right = Math.min(1, (Date.parse(b.endsAt) - start) / span);
           const title = `${b.booking ? `${b.booking.reference} · ${b.booking.customerName}` : BLOCK_LABELS[b.kind]}${b.note ? ` · ${b.note}` : ""}\n${formatDateTime(b.startsAt, timeZone)} → ${formatDateTime(b.endsAt, timeZone)}`;
@@ -265,8 +342,12 @@ function VehicleRow({
               key={b.id}
               href={`/pro/reservations/${b.booking.id}`}
               title={title}
-              aria-label={`Réservation ${b.booking.reference}, ${b.booking.customerName}, ${HANDOVER_LABELS[b.booking.handoverMode]}, du ${formatDateTime(b.startsAt, timeZone)} au ${formatDateTime(b.endsAt, timeZone)}`}
-              className={cn(cls, "bg-brand text-on-brand hover:bg-brand-hover")}
+              aria-label={`Réservation ${b.booking.reference}, ${b.booking.customerName}, ${HANDOVER_LABELS[b.booking.handoverMode]}, du ${formatDateTime(b.startsAt, timeZone)} au ${formatDateTime(b.endsAt, timeZone)}${ongoing ? ", en cours" : ""}`}
+              className={cn(
+                cls,
+                "bg-brand text-on-brand hover:bg-brand-hover",
+                ongoing && "ring-2 ring-brand/35 ring-offset-2 ring-offset-surface",
+              )}
               style={style}
             >
               <span className="truncate">
@@ -312,7 +393,27 @@ function Legend() {
         />
         Entretien ou indisponibilité
       </li>
+      <li className="flex items-center gap-2">
+        <span
+          className="h-3 w-5 rounded-sm bg-brand ring-2 ring-brand/35 ring-offset-2 ring-offset-surface"
+          aria-hidden
+        />
+        Location en cours
+      </li>
+      <li className="flex items-center gap-2">
+        <span className="h-3.5 w-0.5 bg-brand" aria-hidden /> Maintenant
+      </li>
       <li>Cliquez sur un jour libre pour réserver ce véhicule.</li>
     </ul>
   );
+}
+
+/** Heure courante, rafraîchie chaque minute pour faire avancer le trait « maintenant ». */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
 }

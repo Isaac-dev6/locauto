@@ -8,7 +8,9 @@ test("une gérante ajoute, modifie, retire puis remet en service un véhicule", 
   await ownerWithAgency(page, `flotte-${run}@agence-e2e.fr`, "Location Bastille");
 
   await page.goto("/pro");
-  await expect(page.getByText("Aucun véhicule pour l'instant.")).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "À faire" }).getByText("Ajouter votre premier véhicule"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Flotte", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Flotte" })).toBeVisible();
   await expect(page.getByText("Aucun véhicule en service")).toBeVisible();
